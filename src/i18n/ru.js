@@ -140,6 +140,8 @@ export const ru = {
   settings_sound: 'Звук',
   settings_sound_on: 'Включён',
   settings_sound_off: 'Выключен',
+  sound_on: 'Включить звук',
+  sound_off: 'Выключить звук',
   settings_reset: 'Начать заново',
   settings_topup: 'Пополнить баланс (+1000)', // TEMP: только для теста на сайте
   settings_topup_toast: '+1000 монет', // TEMP

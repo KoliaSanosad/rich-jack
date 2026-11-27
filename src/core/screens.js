@@ -15,6 +15,10 @@ export function toastAchievements(ids) {
   ids.forEach((id) => toast(t('ach_new', { name: t(`ach_${id}_name`) })));
 }
 
+function lobbyModalOptions() {
+  return document.documentElement.dataset.slot === 'lobby' ? { kind: 'lobby' } : {};
+}
+
 export function showDaily() {
   const ds = bonuses.dailyStatus();
   const days = [1, 2, 3, 4, 5, 6, 7].map((d) => {
@@ -27,6 +31,7 @@ export function showDaily() {
      ${ds.available
        ? `<button class="btn" id="claimDaily" data-testid="claim-daily">${t('daily_claim', { amount: fmt(ds.amount) })} ${coinInline}</button>`
        : `<p style="text-align:center;color:var(--muted)">${t('daily_done')}</p>`}`,
+    lobbyModalOptions(),
   );
   body.querySelector('#claimDaily')?.addEventListener('click', () => {
     const r = bonuses.claimDaily();
@@ -52,7 +57,7 @@ export function showRescue() {
   }
   if (ds.available) action += `<button class="btn alt" id="rescueDaily">${t('rescue_daily', { amount: fmt(ds.amount) })}</button>`;
   else action += `<p>${t('rescue_daily_tomorrow')}</p>`;
-  const body = openModal(`<h2>${t('rescue_title')}</h2><p>${t('rescue_desc', { min: MIN_BET })}</p>${action}`);
+  const body = openModal(`<h2>${t('rescue_title')}</h2><p>${t('rescue_desc', { min: MIN_BET })}</p>${action}`, lobbyModalOptions());
   body.querySelector('#rescueBtn')?.addEventListener('click', async () => {
     closeModal();
     if (await ads.showRewarded()) {
@@ -73,7 +78,7 @@ export function showAwards() {
   const n = Object.keys(st.achievements).length;
   openModal(`<h2>${t('awards_title', { n, total: ACHIEVEMENTS.length })}</h2>
     <p style="text-align:center;color:var(--muted);margin-top:0">${t('awards_stat', { spins: fmt(st.stats.spins), best: fmt(st.stats.biggestWin) })}</p>
-    <div class="list">${rows}</div>`);
+    <div class="list">${rows}</div>`, lobbyModalOptions());
 }
 
 export function showShop() {
@@ -117,7 +122,7 @@ export function showSettings(onLang) {
     <div class="set-row"><span>${t('settings_sound')}</span><button class="btn alt" id="setSound">${st.settings.sound ? t('settings_sound_on') : t('settings_sound_off')}</button></div>
     ${tempTopup}
     <button class="btn alt" id="setReset" style="margin-top:12px">${t('settings_reset')}</button>
-    <p style="font-size:12px;color:var(--muted)">${t('settings_rules')}</p>`);
+    <p style="font-size:12px;color:var(--muted)">${t('settings_rules')}</p>`, lobbyModalOptions());
   // ===== TEMP: обработчик пополнения. УДАЛИТЬ вместе с кнопкой выше. =====
   body.querySelector('#setTopup')?.addEventListener('click', () => {
     storage.addCoins(1000); // прибавка через общий storage, без лимита

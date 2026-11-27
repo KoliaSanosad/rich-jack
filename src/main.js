@@ -62,10 +62,16 @@ const api = {
 };
 
 // ---------- верхняя панель ----------
+// Иконка звука рисуется линиями в currentColor, поэтому в лобби она золотая,
+// а в слотах — цвета темы слота.
+const SOUND_ON_SVG = `<svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 9.5h3.3L12 5.6v12.8L7.3 14.5H4z"/><path d="M16.2 9.3a4 4 0 0 1 0 5.4"/><path d="M18.7 6.9a7.4 7.4 0 0 1 0 10.2"/></svg>`;
+const SOUND_OFF_SVG = `<svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 9.5h3.3L12 5.6v12.8L7.3 14.5H4z"/><path d="M16.2 9.8l4.6 4.4M20.8 9.8l-4.6 4.4"/></svg>`;
+
 function renderTop() {
   const st = storage.get();
   $('balance').textContent = fmt(st.balance);
-  $('soundBtn').textContent = st.settings.sound ? '🔊' : '🔇';
+  $('soundBtn').innerHTML = st.settings.sound ? SOUND_ON_SVG : SOUND_OFF_SVG;
+  $('soundBtn').setAttribute('aria-label', st.settings.sound ? t('sound_off') : t('sound_on'));
   $('dailyBtn').classList.toggle('dot', bonuses.dailyStatus().available);
   $('videoBtn').hidden = !IS_APP;
   if (IS_APP) {

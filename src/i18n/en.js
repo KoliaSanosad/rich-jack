@@ -139,6 +139,8 @@ export const en = {
   settings_sound: 'Sound',
   settings_sound_on: 'On',
   settings_sound_off: 'Off',
+  sound_on: 'Turn sound on',
+  sound_off: 'Turn sound off',
   settings_reset: 'Start over',
   settings_topup: 'Top up balance (+1000)', // TEMP: website test only
   settings_topup_toast: '+1000 coins', // TEMP

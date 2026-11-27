@@ -18,3 +18,7 @@ google-services.json
 screenshots/
 .vscode/
 *.local
+
+# локальные предпросмотры и скриншоты
+.shots/
+western-preview/
