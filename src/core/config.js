@@ -1,8 +1,6 @@
 // ВСЯ ЭКОНОМИКА — ТОЛЬКО ЗДЕСЬ.
 // Монеты виртуальные: их нельзя вывести, обменять на деньги/призы или передать.
 
-export const APP_NAME = 'Rich Jack';
-
 export const STARTING_BALANCE = 2000;
 
 // Ежедневный бонус: дни 1–7 серии. С 8-го дня — фиксированно DAILY_BONUS_AFTER.
@@ -41,11 +39,8 @@ export const PRODUCTS = [
   { id: 'no_ads', coins: 0, price: '$2.99', tag: '', noAds: true },
 ];
 
-// Ссылка на страницу в Google Play (пока приложения нет — пусто, кнопка покажет «Скоро»).
-export const PLAY_STORE_URL = '';
-
-// Автопрокрутка: число прокрутов (2–100) и скорость вращения (1–3).
-export const AUTOSPIN = { presets: [10, 25, 50, 100], min: 2, max: 100, speeds: [1, 2, 3], defaultSpeed: 2 };
+// Автопрокрутка: число прокрутов (2–100).
+export const AUTOSPIN = { presets: [10, 25, 50, 100], min: 2, max: 100 };
 
 // Пороги спецэффектов (во сколько раз выигрыш больше ставки).
 export const WIN_TIERS = { win: 1.01, big: 15, mega: 50, epic: 100 };

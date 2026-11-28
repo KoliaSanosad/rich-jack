@@ -1,13 +1,8 @@
 export const ru = {
   // --- общее ---
-  app_name: 'Rich Jack',
   legal_line: '18+ · Только для развлечения. Монеты виртуальные и не имеют денежной ценности.',
-  balance: 'Баланс',
   close: 'Закрыть',
   play: 'Играть',
-  playing: 'Играете',
-  back: 'В лобби',
-  soon: 'Скоро',
   coins_n: '{n} монет',
 
   // --- лобби ---
@@ -31,7 +26,6 @@ export const ru = {
   nav_bonus: 'Бонус',
   nav_awards: 'Награды',
   nav_shop: 'Магазин',
-  nav_video: 'Видео',
   nav_paytable: 'Выплаты',
   nav_auto: 'АВТО',
 
@@ -155,5 +149,4 @@ export const ru = {
   game_western_title: 'Дикий Запад',
   game_western_tag: 'Вестерн · 1 линия',
   game_western_greet: 'Вперёд, ковбой!',
-  game_switch_toast: '🎰 {name}',
 };

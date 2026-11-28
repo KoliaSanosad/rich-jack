@@ -57,6 +57,87 @@ test('оба слота играют на общем балансе', async ({ p
   expect(await num(page.getByTestId('balance'))).toBe(save.balance);
 });
 
+for (const { mode, path } of [
+  { mode: 'сайт', path: '/' },
+  { mode: 'IS_APP', path: '/?app=1' },
+]) {
+  test(`достижения переживают смену слотов и перезагрузку (${mode})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(path);
+    await page.getByTestId('age-ok').click();
+    await page.getByTestId('claim-daily').click();
+    await page.getByTestId('game-nebesny').click();
+    await page.getByTestId('spin').click();
+
+    // Переключиться до окончания анимации раунда.
+    await page.getByTestId('back-btn').click();
+    await page.getByTestId('game-western').click();
+    await page.getByTestId('back-btn').click();
+    await page.getByTestId('game-nebesny').click();
+
+    await expect.poll(async () => page.evaluate((k) => {
+      const saved = JSON.parse(localStorage.getItem(k) || 'null');
+      return saved?.stats?.spins === 1 && !!saved?.achievements?.first_spin;
+    }, SAVE), { timeout: 8000 }).toBe(true);
+    await expect(page.getByTestId('big-win')).toBeHidden({ timeout: 10_000 });
+
+    const beforeReload = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), SAVE);
+    expect(beforeReload.daily.streak).toBe(1);
+    expect(beforeReload.achievements.first_spin).toBeTruthy();
+    await page.getByTestId('awards-btn').click();
+    await expect(page.locator('.modal-card .list .row').first()).not.toHaveClass(/locked/);
+    await page.getByTestId('modal-close').click();
+
+    await page.reload();
+    await page.getByTestId('lobby-awards').click();
+    await expect(page.locator('.modal-card .list .row').first()).not.toHaveClass(/locked/);
+    const afterReload = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), SAVE);
+    expect(afterReload.achievements.first_spin).toBeTruthy();
+    expect(afterReload.daily.streak).toBe(1);
+    expect(afterReload.balance).toBe(beforeReload.balance);
+  });
+}
+
+test('крупный выигрыш: монеты летят к балансу и падают сверху вразброс', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?coins=5000');
+  await page.getByTestId('age-ok').click();
+  await dismissDaily(page);
+
+  const effects = await page.evaluate(async () => {
+    const storage = await import('/src/core/storage.js');
+    const { bigWin } = await import('/src/core/ui.js');
+    storage.addCoins(1000);
+    bigWin(1000, 'mega');
+    const flights = [...document.querySelectorAll('.credit-flight')];
+    const skyCoins = [...document.querySelectorAll('#bigWinCoins i')];
+    const skyStarts = skyCoins.map((coin) => Number.parseFloat(coin.style.left));
+    return {
+      flightCoins: flights.length,
+      flightStarts: new Set(flights.map((coin) => coin.style.left)).size,
+      flightsBehindSum: flights.every((coin) => document.getElementById('bigWin').contains(coin))
+        && Number(getComputedStyle(flights[0]).zIndex) < Number(getComputedStyle(document.getElementById('bigWinSum')).zIndex),
+      skyCoins: skyCoins.length,
+      skyUniqueStarts: new Set(skyStarts).size,
+      skySpread: Math.max(...skyStarts) - Math.min(...skyStarts),
+      centerSkyCoins: skyStarts.filter((x) => x > 40 && x < 60).length,
+    };
+  });
+
+  await expect(page.getByTestId('balance')).toHaveText('6 000');
+  await expect(page.getByTestId('balance-box')).toHaveClass(/crediting/);
+  await expect(page.getByTestId('big-win')).toBeVisible();
+  expect(effects.flightCoins).toBe(13);
+  expect(effects.flightStarts).toBe(13);
+  expect(effects.flightsBehindSum).toBe(true);
+  expect(effects.skyCoins).toBe(10);
+  expect(effects.skyUniqueStarts).toBe(10);
+  expect(effects.skySpread).toBeGreaterThan(80);
+  expect(effects.centerSkyCoins).toBe(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('rich_jack_save_v1')));
+  expect(saved.balance).toBe(6000);
+});
+
 test('на сайте нет магазина-витрины и знака $, есть кнопка Google Play', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('age-ok').click();

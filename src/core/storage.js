@@ -4,6 +4,7 @@
 import { STARTING_BALANCE, DEFAULT_BET } from './config.js';
 
 const KEY = 'rich_jack_save_v1';
+const LEGACY_KEY = 'nebesny_kush_save_v1';
 
 function defaults() {
   return {
@@ -17,7 +18,7 @@ function defaults() {
     rewarded: { date: null, count: 0 },
     lastInterstitialAt: 0,
     noAds: false,
-    settings: { sound: true, bet: DEFAULT_BET, speed: 2, lang: 'ru', lines: 0 }, // lines: 0 = все линии слота
+    settings: { sound: true, bet: DEFAULT_BET, lang: 'ru', lines: 0 }, // lines: 0 = все линии слота
   };
 }
 
@@ -27,7 +28,9 @@ const listeners = new Set();
 
 function merge(base, saved) {
   for (const k of Object.keys(saved || {})) {
-    if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && typeof saved[k] === 'object') {
+    if (k === 'achievements' && saved[k] && typeof saved[k] === 'object' && !Array.isArray(saved[k])) {
+      base[k] = { ...saved[k] };
+    } else if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && typeof saved[k] === 'object') {
       merge(base[k], saved[k]);
     } else if (k in base) base[k] = saved[k];
   }
@@ -50,6 +53,18 @@ export function load(store = globalThis.localStorage) {
   try {
     const raw = backend?.getItem(KEY);
     if (raw) merge(state, JSON.parse(raw));
+    else {
+      const legacyRaw = backend?.getItem(LEGACY_KEY);
+      if (legacyRaw) {
+        merge(state, JSON.parse(legacyRaw));
+        try {
+          backend.setItem(KEY, JSON.stringify(state));
+          backend.removeItem?.(LEGACY_KEY);
+        } catch {
+          // При неудачном переносе старая запись остаётся нетронутой.
+        }
+      }
+    }
   } catch {
     state = defaults();
   }

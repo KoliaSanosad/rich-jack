@@ -4,11 +4,17 @@
 import { createEngine } from './engine.js';
 import { WIN_TIERS, AUTOSPIN } from '../../core/config.js';
 import { coinInline } from '../../core/ui.js';
-import { el } from '../../core/util.js';
-import { fmt } from '../../core/util.js';
+import { el, fmt } from '../../core/util.js';
 import { t } from '../../i18n/index.js';
 
 const LINE_COLORS = ['#ffd54a', '#38d9ff', '#ff3df2', '#7dff6b', '#ff8a3d', '#b28cff', '#ff5c7a', '#5cffd6', '#fff35c', '#7ab8ff'];
+
+export function cleanupSlotTimersOnUnmount(timers, roundIsActive) {
+  // Анимация текущего раунда должна завершиться до сохранения результата.
+  if (roundIsActive) return;
+  timers.forEach(clearTimeout);
+  timers.clear();
+}
 
 export function createSlotGame(meta) {
   const { id, theme, logo, def, symbols, category = 'slots' } = meta;
@@ -37,6 +43,7 @@ export function createSlotGame(meta) {
     const engine = createEngine(def);
     let grid = engine.spinGrid();
     let spinning = false;
+    let disposed = false;
     let autoLeft = 0;
     let speed = 2;
     // Бесплатные вращения — состояние внутри игры (не трогаем storage).
@@ -270,6 +277,10 @@ export function createSlotGame(meta) {
       }
 
       spinning = false;
+      if (disposed) {
+        cleanupSlotTimersOnUnmount(timers, false);
+        return;
+      }
       render();
 
       if (isFreeSlot && fs.left > 0) {
@@ -378,12 +389,11 @@ export function createSlotGame(meta) {
 
     // отдать функции управления для unmount
     activeCleanup = () => {
-      timers.forEach(clearTimeout);
-      timers.clear();
+      disposed = true;
+      cleanupSlotTimersOnUnmount(timers, spinning);
       document.removeEventListener('keydown', keyHandler);
       unsub();
       autoLeft = 0;
-      spinning = false;
     };
   }
 

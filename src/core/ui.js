@@ -1,6 +1,5 @@
 // Общие элементы интерфейса ядра: модальные окна, тосты, крупный выигрыш, монетки.
-import { $, el } from './util.js';
-import { fmt } from './util.js';
+import { $, el, fmt } from './util.js';
 import { sfx } from './sound.js';
 import { t } from '../i18n/index.js';
 
@@ -43,6 +42,61 @@ const TIER_INFO = {
   epic: { key: 'bigwin_epic', coins: 44, hold: 3400, count: 2300 },
 };
 
+function animateBalanceCredit(coinCount) {
+  const balance = $('balance');
+  const balanceBox = $('balance')?.closest('.balance');
+  const source = $('bigWinSum');
+  if (!balance || !balanceBox || !source) return;
+
+  balanceBox.classList.remove('crediting');
+  void balanceBox.offsetWidth;
+  balanceBox.classList.add('crediting');
+  clearTimeout(animateBalanceCredit._timer);
+  animateBalanceCredit._timer = setTimeout(() => balanceBox.classList.remove('crediting'), 1100);
+
+  document.querySelectorAll('.credit-flight').forEach((coin) => coin.remove());
+  if (reduced()) return;
+
+  const from = source.getBoundingClientRect();
+  const to = balance.getBoundingClientRect();
+  if (!from.width || !to.width) return;
+  const targetX = to.left + to.width / 2;
+  const targetY = to.top + to.height / 2;
+
+  for (let i = 0; i < coinCount; i++) {
+    const startX = from.left + from.width * ((i + 0.5) / coinCount);
+    const startY = from.top + from.height / 2 + ((i % 3) - 1) * 6;
+    const coin = el('i', 'credit-flight', COIN_SVG);
+    coin.setAttribute('aria-hidden', 'true');
+    coin.style.left = `${startX - 12}px`;
+    coin.style.top = `${startY - 12}px`;
+    coin.style.setProperty('--credit-x', `${targetX - startX}px`);
+    coin.style.setProperty('--credit-y', `${targetY - startY}px`);
+    coin.style.animationDelay = `${i * 45}ms`;
+    coin.addEventListener('animationend', () => coin.remove(), { once: true });
+    $('bigWin').appendChild(coin);
+  }
+}
+
+function animateSkyCoins() {
+  const layer = $('bigWinCoins');
+  layer.innerHTML = '';
+  if (reduced()) return;
+
+  const starts = [4, 13, 22, 31, 38, 62, 69, 78, 87, 92];
+  starts.forEach((x, i) => {
+    const coin = el('i', null, COIN_SVG);
+    coin.setAttribute('aria-hidden', 'true');
+    coin.style.left = `${x}%`;
+    coin.style.top = `${-40 - Math.random() * 110}px`;
+    coin.style.animationDuration = `${1.45 + Math.random() * 0.35}s`;
+    coin.style.animationDelay = `${i * 25}ms`;
+    coin.style.setProperty('--fall-drift', `${Math.round(Math.random() * 32 - 16)}px`);
+    coin.addEventListener('animationend', () => coin.remove(), { once: true });
+    layer.appendChild(coin);
+  });
+}
+
 export function bigWin(amount, tier = 'big', shakeEl = null) {
   const info = TIER_INFO[tier] || TIER_INFO.big;
   const r = reduced();
@@ -70,18 +124,9 @@ export function bigWin(amount, tier = 'big', shakeEl = null) {
     }
   };
   requestAnimationFrame(tick);
-  const coins = $('bigWinCoins');
-  coins.innerHTML = '';
-  if (!r) {
-    for (let i = 0; i < info.coins; i++) {
-      const c = el('i', null, COIN_SVG);
-      c.style.left = `${Math.random() * 100}%`;
-      c.style.animationDuration = `${1.1 + Math.random() * 1.4}s`;
-      c.style.animationDelay = `${Math.random() * 0.6}s`;
-      coins.appendChild(c);
-    }
-  }
+  animateSkyCoins();
   box.hidden = false;
+  animateBalanceCredit(Math.min(14, Math.max(8, Math.ceil(info.coins / 2))));
   clearTimeout(bigWin._t);
   bigWin._t = setTimeout(() => { box.hidden = true; }, r ? 900 : info.hold);
 }

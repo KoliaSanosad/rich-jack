@@ -1,13 +1,8 @@
 export const en = {
   // --- general ---
-  app_name: 'Rich Jack',
   legal_line: '18+ · For entertainment only. Coins are virtual and have no monetary value.',
-  balance: 'Balance',
   close: 'Close',
   play: 'Play',
-  playing: 'Playing',
-  back: 'Lobby',
-  soon: 'Soon',
   coins_n: '{n} coins',
 
   // --- lobby ---
@@ -31,7 +26,6 @@ export const en = {
   nav_bonus: 'Bonus',
   nav_awards: 'Awards',
   nav_shop: 'Shop',
-  nav_video: 'Video',
   nav_paytable: 'Paytable',
   nav_auto: 'AUTO',
 
@@ -154,5 +148,4 @@ export const en = {
   game_western_title: 'Wild West',
   game_western_tag: 'Western · 1 line',
   game_western_greet: 'Go get ’em, cowboy!',
-  game_switch_toast: '🎰 {name}',
 };

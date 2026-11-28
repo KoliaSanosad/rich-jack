@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as storage from '../src/core/storage.js';
 import * as bonuses from '../src/core/bonuses.js';
 import { checkAchievements } from '../src/core/achievements.js';
 import { clampBet, MIN_BET, STARTING_BALANCE, PRODUCTS } from '../src/core/config.js';
 import { memStore } from './memstore.js';
+import { cleanupSlotTimersOnUnmount } from '../src/games/slot/game.js';
 
 const DAY = 86400000;
 const t0 = new Date(2026, 10, 23, 12).getTime();
@@ -26,6 +27,37 @@ describe('баланс', () => {
     storage.spendCoins(100);
     storage.load(store);
     expect(storage.getBalance()).toBe(1900);
+  });
+});
+
+describe('миграция старого сохранения', () => {
+  it('переносит старый ключ в актуальный и удаляет его после записи', () => {
+    const store = memStore();
+    store.setItem('nebesny_kush_save_v1', JSON.stringify({
+      balance: 1234,
+      achievements: { first_spin: '2026-11-27T12:00:00.000Z' },
+      daily: { lastDate: '2026-11-27', streak: 4 },
+    }));
+
+    storage.load(store);
+
+    expect(storage.getBalance()).toBe(1234);
+    expect(storage.get().achievements.first_spin).toBe('2026-11-27T12:00:00.000Z');
+    expect(storage.get().daily.streak).toBe(4);
+    expect(store.getItem('rich_jack_save_v1')).not.toBeNull();
+    expect(store.getItem('nebesny_kush_save_v1')).toBeNull();
+  });
+
+  it('оставляет актуальное сохранение главным, если присутствуют оба ключа', () => {
+    const store = memStore();
+    store.setItem('rich_jack_save_v1', JSON.stringify({ balance: 800, achievements: { big_win: 'now' } }));
+    store.setItem('nebesny_kush_save_v1', JSON.stringify({ balance: 1234, achievements: { first_spin: 'old' } }));
+
+    storage.load(store);
+
+    expect(storage.getBalance()).toBe(800);
+    expect(storage.get().achievements).toEqual({ big_win: 'now' });
+    expect(store.getItem('nebesny_kush_save_v1')).not.toBeNull();
   });
 });
 
@@ -78,6 +110,54 @@ describe('достижения (без уровней)', () => {
     const fresh = checkAchievements({ win: 500, bet: 10 });
     expect(fresh).toContain('first_spin');
     expect(fresh).toContain('big_win'); // 500 >= 10×20
+  });
+
+  it('полученное достижение сохраняется после перезагрузки хранилища', () => {
+    const store = memStore();
+    storage.load(store);
+    storage.update((s) => { s.stats.spins = 1; });
+    checkAchievements({ bet: 10 });
+
+    storage.load(store);
+
+    expect(storage.get().achievements).toHaveProperty('first_spin');
+  });
+});
+
+describe('переключение слота во время вращения', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('не отменяет таймеры незавершённого раунда при unmount', () => {
+    vi.useFakeTimers();
+    const timers = new Set();
+    let completed = false;
+    let timer;
+    timer = setTimeout(() => {
+      timers.delete(timer);
+      completed = true;
+    }, 50);
+    timers.add(timer);
+
+    cleanupSlotTimersOnUnmount(timers, true);
+    expect(timers.size).toBe(1);
+    vi.advanceTimersByTime(50);
+
+    expect(completed).toBe(true);
+    expect(timers.size).toBe(0);
+  });
+
+  it('очищает временные таймеры, если активного раунда нет', () => {
+    vi.useFakeTimers();
+    const timers = new Set();
+    let completed = false;
+    const timer = setTimeout(() => { completed = true; }, 50);
+    timers.add(timer);
+
+    cleanupSlotTimersOnUnmount(timers, false);
+    vi.advanceTimersByTime(50);
+
+    expect(completed).toBe(false);
+    expect(timers.size).toBe(0);
   });
 });
 

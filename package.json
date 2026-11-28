@@ -1,8 +1,7 @@
 {
   "name": "nebesny-kush",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Rich Jack — браузерная игра-казино на виртуальные монеты",
   "scripts": {
     "test": "vitest run",
     "dev": "vite",
