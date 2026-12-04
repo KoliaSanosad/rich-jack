@@ -51,6 +51,9 @@ export function startSeaLife(bg, { reduced = false } = {}) {
   }
   resize();
   window.addEventListener('resize', resize);
+  // высота фона = высота страницы и меняется вместе с содержимым — следим за самим слоем
+  const sizeWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => resize()) : null;
+  sizeWatch?.observe(bg);
 
   const schools = [];
   let shark = null;
@@ -612,6 +615,7 @@ export function startSeaLife(bg, { reduced = false } = {}) {
   return () => {
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', resize);
+    sizeWatch?.disconnect();
     canvas.remove();
   };
 }

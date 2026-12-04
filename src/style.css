@@ -35,7 +35,10 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; }
+/* overscroll-behavior: без «резинового» отскока на краях страницы (iOS Safari, Android Chrome) */
+html { height: 100%; overscroll-behavior: none; }
+/* body растёт вместе с содержимым: фон #bg привязан к нему и прокручивается вместе со слотом */
+body { margin: 0; min-height: 100%; position: relative; overscroll-behavior: none; }
 body {
   background: #0b0906;
   color: var(--text);
@@ -46,7 +49,9 @@ body {
 }
 
 /* ---------- фон (зависит от текущего экрана data-slot) ---------- */
-#bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; display: none; }
+/* Фон — часть страницы (absolute по всей высоте body), а не закреплён на экране:
+   когда слот выше экрана и страницу прокручивают, фон едет вместе со слотом одной картинкой. */
+#bg { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; display: none; }
 :root[data-slot="space"] #bg, :root[data-slot="western"] #bg, :root[data-slot="lobby"] #bg { display: block; }
 /* лобби: тёмный чёрно-золотой фон */
 :root[data-slot="lobby"] .nebula { background: radial-gradient(70% 45% at 50% -5%, #c9a2271f, transparent 70%), radial-gradient(80% 50% at 50% 110%, #c9a22714, transparent 70%), #0b0906; animation: none; }
