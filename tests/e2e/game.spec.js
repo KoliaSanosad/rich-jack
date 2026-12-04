@@ -389,7 +389,13 @@ test('автопрокрутка крутит заданное число раз
   await dismissDaily(page);
   await page.getByTestId('game-nebesny').click();
   const spinsBefore = await page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.stats.spins || 0, SAVE);
-  await page.getByTestId('live-spd-3').click(); // быстрая скорость
+  // скорость — низ карточки «АВТО»: по умолчанию «Быстрая», одно нажатие — «Турбо»
+  const speedBtn = page.getByTestId('speed-toggle');
+  await expect(speedBtn).toHaveAttribute('data-speed', '2');
+  await speedBtn.click();
+  await expect(speedBtn).toHaveAttribute('data-speed', '3');
+  await expect(speedBtn).toContainText('Турбо');
+  await expect(page.locator('#modal')).toBeHidden();
   await page.getByTestId('auto-btn').click();
   await page.getByTestId('auto-num').fill('5');
   await page.getByTestId('auto-start').click();
@@ -540,4 +546,131 @@ test('фон лобби запекается в готовую картинку 
   expect(size[0]).toBeGreaterThan(100);
   expect(size[1]).toBeGreaterThan(100);
   expect(errors).toEqual([]);
+});
+
+test('телефон: все три слота помещаются в экран без прокрутки', async ({ browser }) => {
+  for (const [w, h] of [[390, 844], [360, 740], [430, 932]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await page.getByTestId('age-ok').click();
+    await dismissDaily(page);
+    for (const game of ['game-nebesny', 'game-western', 'game-triton']) {
+      await page.getByTestId(game).click();
+      await page.waitForTimeout(300);
+      const { docH, docW } = await page.evaluate(() => ({ docH: document.documentElement.scrollHeight, docW: document.documentElement.scrollWidth }));
+      expect(docW, `${game} ${w}x${h}: ширина`).toBeLessThanOrEqual(w);
+      expect(docH, `${game} ${w}x${h}: высота`).toBeLessThanOrEqual(h + 6);
+      await page.goBack();
+      await expect(page.getByTestId(game)).toBeVisible();
+    }
+    await ctx.close();
+  }
+});
+
+// Подставной генератор: тот же поток чисел, что и в подборе исходов (первый спин запускает бонус).
+async function seedRandom(page, seed) {
+  await page.addInitScript((sd) => {
+    let s = sd >>> 0;
+    const g = () => { s = (s + 0x9e3779b9) >>> 0; let v = s; v = Math.imul(v ^ (v >>> 16), 0x21f0aaad); v = Math.imul(v ^ (v >>> 15), 0x735a2d97); return (v ^ (v >>> 15)) >>> 0; };
+    crypto.getRandomValues = (arr) => { for (let i = 0; i < arr.length; i++) arr[i] = g(); return arr; };
+  }, seed);
+}
+
+for (const [game, spinId, seed] of [['game-nebesny', 'spin', 62], ['game-triton', 'triton-spin', 2795]]) {
+  test(`${game}: после бонусных вращений — общий подсчёт выигрыша анимацией крупного выигрыша`, async ({ page }) => {
+    test.setTimeout(120000);
+    await seedRandom(page, seed);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?coins=100000');
+    await page.getByTestId('age-ok').click();
+    await dismissDaily(page);
+    await page.getByTestId(game).click();
+    const wonBefore = await page.evaluate(() => window.__app.storage.get().stats.totalWon);
+    await page.getByTestId(spinId).click();
+    // бесплатные вращения идут сами; в конце — окно крупного выигрыша с итогом бонуса
+    const box = page.getByTestId('big-win');
+    await expect(box).toHaveClass(/summary/, { timeout: 90000 });
+    await expect(page.locator('#bigWinTitle')).toHaveText('ИТОГО ЗА БОНУС');
+    const wonAfter = await page.evaluate(() => window.__app.storage.get().stats.totalWon);
+    const shown = Number((await page.locator('#bigWinSum').textContent()).replace(/[^\d]/g, ''));
+    expect(shown).toBe(wonAfter - wonBefore);
+    expect(shown).toBeGreaterThan(0);
+    // пока идёт итог, новый спин не начинается; после — слот снова доступен
+    await expect(box).toBeHidden({ timeout: 10000 });
+    await expect(page.getByTestId(spinId)).toBeEnabled({ timeout: 10000 });
+  });
+}
+
+test.describe('Дикий Запад: «Ограбление поезда»', () => {
+  test.setTimeout(120000);
+  const enter = async (page, seed) => {
+    await seedRandom(page, seed);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?coins=100000');
+    await page.getByTestId('age-ok').click();
+    await dismissDaily(page);
+    await page.getByTestId('game-western').click();
+  };
+  const won = (page) => page.evaluate(() => window.__app.storage.get().stats.totalWon);
+
+  test('динамит на каждом барабане → вагон с 9 сейфами, взорвать 3, итог бонуса', async ({ page }) => {
+    await enter(page, 1804); // в сейфах: [2,2,4,25,2,2,2,2,2], ставка 50
+    const before = await won(page);
+    await page.getByTestId('spin').click();
+    const train = page.getByTestId('train-bonus');
+    await expect(train).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.tb-safe')).toHaveCount(9);
+    for (const i of [3, 0, 5]) {
+      await page.getByTestId(`train-safe-${i}`).click();
+      await expect(page.getByTestId(`train-safe-${i}`)).toHaveClass(/is-open/);
+    }
+    await expect(page.getByTestId('train-loot')).toHaveText('+1 450'); // (25 + 2 + 2) × 50
+    await expect(page.locator('#bigWinTitle')).toHaveText('ИТОГО ЗА БОНУС', { timeout: 10000 });
+    await expect(page.locator('#bigWinSum')).toHaveText('+1 450', { timeout: 10000 });
+    await expect(train).toHaveCount(0);
+    await expect(page.getByTestId('big-win')).toBeHidden({ timeout: 10000 });
+    await expect.poll(() => won(page)).toBe(before + 1450);
+    expect(await page.evaluate(() => window.__app.storage.getSlotState('western').train)).toBeNull();
+  });
+
+  test('перезагрузка посреди ограбления — оно продолжается, добыча зачисляется один раз', async ({ page }) => {
+    await enter(page, 1804);
+    const before = await won(page);
+    await page.getByTestId('spin').click();
+    await expect(page.getByTestId('train-bonus')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('train-safe-3').click();
+    await expect(page.getByTestId('train-safe-3')).toHaveClass(/is-open/);
+    await page.reload();
+    await dismissDaily(page); // возраст уже подтверждён — сразу лобби
+    await page.getByTestId('game-western').click();
+    // пока ограбление не восстановилось, новый спин начать нельзя — иначе затрётся добыча
+    await expect(page.getByTestId('spin')).toBeDisabled();
+    // ограбление открылось снова, вскрытый сейф на месте
+    await expect(page.getByTestId('train-bonus')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('train-safe-3')).toHaveClass(/is-open/);
+    await page.getByTestId('train-safe-0').click();
+    await page.getByTestId('train-safe-5').click();
+    await expect(page.locator('#bigWinSum')).toHaveText('+1 450', { timeout: 10000 });
+    await expect(page.getByTestId('train-bonus')).toHaveCount(0);
+    await expect(page.getByTestId('big-win')).toBeHidden({ timeout: 10000 });
+    // добыча записана один раз, даже с перезагрузкой посередине
+    await expect.poll(() => won(page)).toBe(before + 1450);
+    await page.waitForTimeout(800);
+    expect(await won(page)).toBe(before + 1450);
+    expect(await page.evaluate(() => window.__app.storage.getSlotState('western').train)).toBeNull();
+  });
+
+  test('при автоспине сейфы выбираются сами и автоспин продолжается', async ({ page }) => {
+    await enter(page, 183);
+    await page.getByTestId('auto-btn').click();
+    await page.getByTestId('auto-num').fill('3');
+    await page.getByTestId('auto-start').click();
+    await expect(page.getByTestId('train-bonus')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.tb-safe.is-open')).toHaveCount(3, { timeout: 15000 });
+    await expect(page.locator('#bigWinTitle')).toHaveText('ИТОГО ЗА БОНУС', { timeout: 10000 });
+    await expect(page.getByTestId('train-bonus')).toHaveCount(0);
+    // после ограбления автоспин докручивает оставшиеся вращения и останавливается
+    await expect(page.getByTestId('spin')).toContainText('ПУСК', { timeout: 30000 });
+  });
 });

@@ -84,14 +84,37 @@ describe('слот «Дикий Запад»', () => {
   it('3 мешка платят по своей таблице без удвоения', () => {
     expect(eng.lineMultiplier([MB, MB, MB])).toMatchObject({ symbol: MB, count: 3, mult: 148, wilds: 0 });
   });
-  it('бонус «Взрыв динамита» срабатывает при 3+ динамитах', () => {
+  it('«Ограбление поезда» запускается, когда динамит есть на каждом барабане', () => {
     const grid = cols(HS, SH, HS);
     grid[0][0] = DY; grid[1][1] = DY; grid[2][2] = DY;
     const out = eng.evaluateWithBonus(grid, 10, 1, 1, () => 0);
-    expect(out.bonus).not.toBeNull();
-    expect(out.total).toBeGreaterThanOrEqual(out.base.total);
+    expect(out.bonus).toMatchObject({ type: 'train' });
+    expect(out.bonus.safes).toHaveLength(WESTERN_DEF.bonus.safes);
+    // pick всегда 0 → во всех сейфах первый множитель таблицы
+    expect(out.bonus.safes.every((v) => v === WESTERN_DEF.bonus.values[0])).toBe(true);
+    expect(out.bonus.cells).toEqual(expect.arrayContaining([[0, 0], [1, 1], [2, 2]]));
+    // добыча начисляется после выбора сейфов, в выигрыш вращения не входит
+    expect(out.total).toBe(out.base.total);
   });
-  it('без 3 динамитов бонуса нет', () => {
+  it('три динамита на двух барабанах ограбление не запускают', () => {
+    const grid = cols(HS, SH, HS);
+    grid[0][0] = DY; grid[0][1] = DY; grid[1][2] = DY;
+    expect(eng.evaluateWithBonus(grid, 10, 1, 1, () => 0).bonus).toBeNull();
+  });
+  it('в сейфах только множители из таблицы, от ×2 до ×50', () => {
+    const { values, weights } = WESTERN_DEF.bonus;
+    expect(Math.min(...values)).toBe(2);
+    expect(Math.max(...values)).toBe(50);
+    expect(weights).toHaveLength(values.length);
+    // средний сейф держит общий RTP около 95%: линия 91.12% + ограбление 3.95%
+    const tw = weights.reduce((a, b) => a + b, 0);
+    const mean = values.reduce((acc, v, i) => acc + v * weights[i], 0) / tw;
+    const q = WESTERN_DEF.weights[0][id('dynamite')] / WESTERN_DEF.weights[0].reduce((a, b) => a + b, 0);
+    const trigger = (1 - (1 - q) ** 3) ** 3;
+    expect(trigger * WESTERN_DEF.bonus.picks * mean).toBeGreaterThan(0.038);
+    expect(trigger * WESTERN_DEF.bonus.picks * mean).toBeLessThan(0.041);
+  });
+  it('без динамита на каждом барабане бонуса нет', () => {
     const out = eng.evaluateWithBonus(cols(HS, SH, HS), 10, 1, 1, () => 0);
     expect(out.bonus).toBeNull();
   });

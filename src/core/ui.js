@@ -108,12 +108,24 @@ function animateSkyCoins() {
   });
 }
 
-export function bigWin(amount, tier = 'big', shakeEl = null) {
+let bigWinUntil = 0;
+const bigWinWaiters = [];
+function releaseBigWinWaiters() {
+  if (performance.now() < bigWinUntil) return;
+  bigWinWaiters.splice(0).forEach((resolve) => resolve());
+}
+/** Обещание: показ крупного выигрыша (если идёт) закончился. */
+export function bigWinDone() {
+  if (performance.now() >= bigWinUntil) return Promise.resolve();
+  return new Promise((resolve) => bigWinWaiters.push(resolve));
+}
+
+export function bigWin(amount, tier = 'big', shakeEl = null, { title = null, summary = false } = {}) {
   const info = TIER_INFO[tier] || TIER_INFO.big;
   const r = reduced();
   const box = $('bigWin');
-  box.className = `big-win ${tier}`;
-  $('bigWinTitle').textContent = t(info.key);
+  box.className = `big-win ${tier}${summary ? ' summary' : ''}`;
+  $('bigWinTitle').textContent = title || t(info.key);
   if (shakeEl) { shakeEl.classList.add('shake'); setTimeout(() => shakeEl.classList.remove('shake'), 700); }
   const sumEl = $('bigWinSum');
   const dur = r ? 0 : info.count;
@@ -142,7 +154,24 @@ export function bigWin(amount, tier = 'big', shakeEl = null) {
   startBigWinFx(box, tier, info.hold);
   animateBalanceCredit(Math.min(14, Math.max(8, Math.ceil(info.coins / 2))));
   clearTimeout(bigWin._t);
-  bigWin._t = setTimeout(() => { box.hidden = true; stopBigWinFx(); }, r ? 900 : info.hold);
+  const hold = r ? 900 : info.hold;
+  bigWinUntil = performance.now() + hold;
+  bigWin._t = setTimeout(() => { box.hidden = true; stopBigWinFx(); bigWinUntil = 0; releaseBigWinWaiters(); }, hold);
+}
+
+/**
+ * Итог бонусной игры: после последнего бесплатного вращения — общий подсчёт выигрыша
+ * за весь бонус той же анимацией, что и крупный выигрыш. Ждёт, пока закончится показ
+ * выигрыша последнего вращения. Уровень анимации — по сумме относительно ставки,
+ * но не ниже «крупного». Возвращает обещание, которое выполняется, когда итог показан.
+ */
+export async function bonusSummary(amount, bet, tiers) {
+  await bigWinDone();
+  const ratio = amount / Math.max(1, bet || 1);
+  const tier = ratio >= tiers.epic ? 'epic' : ratio >= tiers.mega ? 'mega' : 'big';
+  sfx.bigWin();
+  bigWin(Math.max(0, amount), tier, null, { title: t('bonus_total_title'), summary: true });
+  await bigWinDone();
 }
 
 export function coinBurst(anchor, n = 7) {

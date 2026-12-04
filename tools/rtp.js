@@ -24,9 +24,11 @@ function simulate(def, spins) {
   for (let i = 0; i < spins; i++) {
     bet += BET;
     let spinWin = 0;
-    if (def.bonus?.type === 'respin') {
+    if (def.bonus?.type === 'respin' || def.bonus?.type === 'train') {
       const out = eng.evaluateWithBonus(eng.spinGrid(), LINE_BET, lines, 1);
       spinWin = out.total;
+      // ограбление: игрок вскрывает picks сейфов; содержимое не зависит от выбора — берём первые
+      if (out.bonus?.type === 'train') spinWin += out.bonus.safes.slice(0, def.bonus.picks).reduce((a, b) => a + b, 0) * BET;
       if (out.bonus) { bonuses++; bonusPlayed++; }
     } else {
       const res = eng.evaluate(eng.spinGrid(), LINE_BET, lines);

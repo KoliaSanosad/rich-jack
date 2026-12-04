@@ -3,6 +3,7 @@ import { createSlotGame } from '../slot/game.js';
 import './bigwin.js'; // своя анимация крупного выигрыша
 import { WESTERN_DEF } from './config.js';
 import { WESTERN_SYMBOLS } from './symbols.js';
+import { playTrainBonus } from './train-bonus.js';
 
 export default createSlotGame({
   id: 'western',
@@ -14,4 +15,5 @@ export default createSlotGame({
   logo: { top: 'Дикий', main: 'ЗАПАД' },
   def: WESTERN_DEF,
   symbols: WESTERN_SYMBOLS,
+  bonusGame: playTrainBonus, // «Ограбление поезда»
 });

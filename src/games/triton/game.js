@@ -565,6 +565,13 @@ function mount(container, api) {
     chargingHeroes = new Set(Object.entries(outcome.auraGain || {})
       .filter(([id, amount]) => amount > 0 && id !== outcome.hero?.id && state.aura[id].value < def.auraMax)
       .map(([id]) => id));
+    // последнее бесплатное вращение — общий подсчёт выигрыша за весь бонус
+    const bonusState = (outcome.nextState || outcome.nextSlotState)?.freeSpins;
+    if (outcome.freeSpin && bonusState && !(bonusState.left > 0)) {
+      resultText.textContent = t('fs_total', { amount: fmt(bonusState.totalWin) });
+      await api.bonusSummary(bonusState.totalWin, bonusState.triggerBet || outcome.bet);
+      if (disposed) return;
+    }
     spinning = false;
     render();
     if (chargingHeroes.size) schedule(() => {

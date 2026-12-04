@@ -1,10 +1,10 @@
 import './style.css';
 import * as storage from './core/storage.js';
-import { MIN_BET } from './core/config.js';
+import { MIN_BET, WIN_TIERS } from './core/config.js';
 import { randomInt, weightedIndex } from './core/rng.js';
 import { sfx, toggle as toggleSound } from './core/sound.js';
 import { $, fmt } from './core/util.js';
-import { COIN_SVG, coinInline, initModal, openModal, closeModal, isClosableModalOpen, onModalOpen, isModalOpen, toast, bigWin, coinBurst } from './core/ui.js';
+import { COIN_SVG, coinInline, initModal, openModal, closeModal, isClosableModalOpen, onModalOpen, isModalOpen, toast, bigWin, coinBurst, bonusSummary, bigWinDone } from './core/ui.js';
 import { needsAgeGate, showAgeGate } from './core/age.js';
 import { createBetPanel } from './core/bet.js';
 import * as bonuses from './core/bonuses.js';
@@ -127,6 +127,9 @@ const api = {
   isModalOpen,
   bigWin,
   coinBurst,
+  // итог бонусной игры: общий подсчёт выигрыша с анимацией крупного выигрыша
+  bonusSummary: (amount, bet) => bonusSummary(amount, bet, WIN_TIERS),
+  waitBigWin: () => bigWinDone(),
 };
 
 // ---------- верхняя панель ----------

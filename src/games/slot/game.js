@@ -17,9 +17,12 @@ export function cleanupSlotTimersOnUnmount(timers, roundIsActive) {
 }
 
 export function createSlotGame(meta) {
-  const { id, theme, logo, def, symbols, category = 'slots' } = meta;
+  const { id, theme, logo, def, symbols, category = 'slots', bonusGame = null } = meta;
   const isFreeSlot = def.bonus?.type === 'freeSpins';
   const isRespinSlot = def.bonus?.type === 'respin';
+  // «Ограбление поезда» (Дикий Запад): бонусная игра с сейфами, экран даёт bonusGame
+  const isTrainSlot = def.bonus?.type === 'train' && typeof bonusGame === 'function';
+  const TRAIN_STATE_VERSION = 1;
   const linesTotal = def.lines.length;
   const clampLines = (n) => (Number.isInteger(n) && n >= 1 && n <= linesTotal ? n : linesTotal);
   const symHtml = (i) => symbols[def.symbols[i].id];
@@ -74,16 +77,11 @@ export function createSlotGame(meta) {
         <button class="lines-btn" data-lines="inc" data-testid="lines-inc" aria-label="${t('slot_lines')} +">+</button>
         <div class="lines-hint"><small>${t('slot_per_line')}</small><span class="lines-hint-val"><b class="line-bet" data-testid="line-bet">0</b>${coinInline}</span></div>
       </div>` : ''}
-      <div class="live-speed">
-        <small>${t('slot_speed')}</small>
-        <div class="live-speed-btns">
-          <button data-spd="1" data-testid="live-spd-1">1</button>
-          <button data-spd="2" data-testid="live-spd-2">2</button>
-          <button data-spd="3" data-testid="live-spd-3">3</button>
-        </div>
-      </div>
       <section class="controls">
-        <button class="auto-btn" data-testid="auto-btn" aria-label="${t('nav_auto')}"><span class="auto-ico">↻</span><small>${t('nav_auto')}</small></button>
+        <div class="auto-box">
+          <button class="auto-btn" data-testid="auto-btn" aria-label="${t('nav_auto')}"><span class="auto-ico">↻</span><small>${t('nav_auto')}</small></button>
+          <button class="speed-toggle" data-testid="speed-toggle"></button>
+        </div>
         <button class="spin-btn" data-testid="spin" aria-label="${t('slot_spin')}"><span class="spin-label">${t('slot_spin')}</span><small class="spin-sub"></small></button>
         <button class="pay-btn" data-testid="pay-btn" aria-label="${t('nav_paytable')}"><span>📜</span><small>${t('nav_paytable')}</small></button>
       </section>`;
@@ -94,17 +92,25 @@ export function createSlotGame(meta) {
     const overlay = q('.lines-overlay');
     const spinBtn = q('.spin-btn');
     const autoBtn = q('.auto-btn');
+    const speedBtn = q('.speed-toggle');
 
     buildBulbs(q('.bulbs'));
     buildReels();
+    // Незаконченное ограбление поезда — продолжить. Слот занят сразу, до первой отрисовки:
+    // иначе нажатый в эти доли секунды ПУСК начал бы новый спин и затёр сохранённую добычу.
+    const pendingTrain = isTrainSlot ? api.getSlotState(id)?.train : null;
+    const hasPendingTrain = !!pendingTrain && Array.isArray(pendingTrain.safes) && pendingTrain.bet > 0;
+    if (hasPendingTrain) spinning = true;
     render();
+    if (hasPendingTrain) later(() => { void resumeTrain(pendingTrain); }, reduced ? 100 : 700);
 
     // события
     spinBtn.addEventListener('click', () => { if (autoLeft > 0) stopAuto(); else userSpin(); });
     autoBtn.addEventListener('click', showAutoPicker);
     q('.pay-btn').addEventListener('click', showPaytable);
-    q('.live-speed').querySelectorAll('[data-spd]').forEach((b) =>
-      b.addEventListener('click', () => { speed = Number(b.dataset.spd); api.sound.click(); render(); }));
+    // скорость — нижняя часть карточки «АВТО», как в «Глубинах Тритона»: по кругу 1 → 2 → 3,
+    // в любой момент, в том числе во время автоспина
+    speedBtn.addEventListener('click', () => { speed = speed >= 3 ? 1 : speed + 1; api.sound.click(); render(); });
     container.querySelectorAll('[data-lines]').forEach((b) =>
       b.addEventListener('click', () => {
         if (spinning || autoLeft > 0 || (isFreeSlot && fs.left > 0)) return;
@@ -224,10 +230,11 @@ export function createSlotGame(meta) {
 
       const newGrid = engine.spinGrid();
       const mult = inFree ? def.freeSpinMultiplier : 1;
-      let res, respin = null, totalWin;
-      if (isRespinSlot) {
+      let res, respin = null, train = null, totalWin;
+      if (isRespinSlot || isTrainSlot) {
         const out = engine.evaluateWithBonus(newGrid, lineBet, activeLines, 1);
-        res = out.base; respin = out.bonus; totalWin = Math.floor(out.total);
+        res = out.base; totalWin = Math.floor(out.total);
+        if (out.bonus?.type === 'train') train = out.bonus; else respin = out.bonus;
       } else {
         res = engine.evaluate(newGrid, lineBet, activeLines, mult);
         totalWin = Math.floor(res.total);
@@ -235,12 +242,13 @@ export function createSlotGame(meta) {
 
       if (inFree) { fs.left--; fs.totalWin += totalWin; }
       if (isFreeSlot && res.scatter.freeSpins) {
-        if (fs.left === 0 && !inFree) fs = { left: 0, lineBet, lines: activeLines, totalWin: 0 };
+        // итог бонуса считается с запускающего вращения: его выигрыш тоже входит в бонус
+        if (fs.left === 0 && !inFree) fs = { left: 0, lineBet, lines: activeLines, totalWin };
         fs.left += res.scatter.freeSpins;
       }
 
       const ratio = totalWin / (bet || 1);
-      const suspense = !inFree && (ratio >= WIN_TIERS.big || (res.scatter?.count || 0) >= 2 || !!respin);
+      const suspense = !inFree && (ratio >= WIN_TIERS.big || (res.scatter?.count || 0) >= 2 || !!respin || !!train);
       await animateReels(newGrid, { suspense });
       grid = newGrid;
       showWins(res);
@@ -281,13 +289,21 @@ export function createSlotGame(meta) {
         api.sound.freeSpins();
         api.toast(t(inFree ? 'fs_toast_more' : 'fs_toast', { n: res.scatter.freeSpins }));
       }
+      // ограбление поезда: бонусная игра сразу после вращения, которое её запустило
+      let trainLoot = 0;
+      if (train) {
+        trainLoot = await runTrain({ safes: train.safes, cells: train.cells, bet, baseWin: totalWin, picked: [] });
+        if (trainLoot === null) return; // игру закрыли посреди ограбления — оно сохранено и продолжится
+      }
       const wild5 = res.lineWins.some((w) => w.symbol === engine.wildIdx && w.count === 5);
-      api.reportRound({ gameId: id, bet: inFree ? 0 : bet, win: totalWin, freeSpinsTriggered: isFreeSlot && !!res.scatter.freeSpins, bonusTriggered: !!respin, wild5 });
+      api.reportRound({ gameId: id, bet: inFree ? 0 : bet, win: totalWin + trainLoot, freeSpinsTriggered: isFreeSlot && !!res.scatter.freeSpins, bonusTriggered: !!respin || !!train, wild5 });
 
       const fsEnded = inFree && fs.left === 0;
       if (fsEnded) {
         winMsg.className = 'win-msg on big';
         winMsg.innerHTML = `${t('fs_total', { amount: fmt(fs.totalWin) })} ${coinInline}`;
+        // общий подсчёт за бонус — анимацией крупного выигрыша; пока он идёт, раунд не закончен
+        await api.bonusSummary(fs.totalWin, fs.lineBet * fs.lines);
       }
 
       spinning = false;
@@ -304,6 +320,52 @@ export function createSlotGame(meta) {
         if (autoLeft > 0 && api.getBalance() >= api.getBet()) continueAuto();
         else if (autoLeft > 0) stopAuto();
       }
+    }
+
+    // ---------- ограбление поезда ----------
+    function saveTrain(pending) {
+      try { api.saveSlotState(id, { version: TRAIN_STATE_VERSION, train: pending }); } catch { /* без сохранения */ }
+    }
+    /** Играет ограбление; возвращает добычу или null, если игру закрыли посередине. */
+    async function runTrain(pending) {
+      saveTrain(pending); // с этого момента ограбление переживёт перезагрузку
+      api.sound.freeSpins();
+      winMsg.className = 'win-msg on big';
+      winMsg.textContent = t('train_intro');
+      (pending.cells || []).forEach(([reel, row]) => container.querySelector(`.cell[data-reel="${reel}"][data-row="${row}"]`)?.classList.add('win'));
+      await api.waitBigWin();
+      await wait(reduced ? 150 : 1200);
+      if (disposed) return null;
+      let picked = [...(pending.picked || [])];
+      const loot = await bonusGame(container, {
+        safes: pending.safes,
+        picks: def.bonus.picks,
+        bet: pending.bet,
+        picked,
+        onPick: (list) => { picked = list; saveTrain({ ...pending, picked: list }); },
+        autoPick: () => autoLeft > 0,
+        isDisposed: () => disposed,
+        t, fmt, reduced,
+        sound: api.sound,
+      });
+      if (disposed) return null;
+      saveTrain(null);
+      clearWins();
+      if (loot > 0) api.win(loot);
+      winMsg.className = 'win-msg on big';
+      winMsg.innerHTML = `${t('train_total', { amount: fmt(loot) })} ${coinInline}`;
+      // общий подсчёт: выигрыш запускающего вращения + добыча
+      await api.bonusSummary(pending.baseWin + loot, pending.bet);
+      return loot;
+    }
+    /** Ограбление, прерванное закрытием игры или перезагрузкой, продолжается при входе. */
+    async function resumeTrain(pending) {
+      if (disposed) return;
+      const loot = await runTrain({ ...pending, cells: [] });
+      if (loot === null) return;
+      api.reportRound({ gameId: id, bet: 0, win: loot, bonusTriggered: false });
+      spinning = false;
+      render();
     }
 
     function markHot(keepReel) {
@@ -338,8 +400,10 @@ export function createSlotGame(meta) {
       else if (spinning) { label.textContent = ''; sub.textContent = ''; }
       else { label.textContent = inFree ? t('slot_free') : t('slot_spin'); sub.textContent = inFree ? `${fs.left}` : ''; }
       autoBtn.disabled = spinning || crediting || auto || inFree;
-      autoBtn.classList.toggle('active', auto);
-      q('.live-speed').querySelectorAll('[data-spd]').forEach((b) => b.classList.toggle('active', Number(b.dataset.spd) === speed));
+      q('.auto-box').classList.toggle('active', auto);
+      speedBtn.textContent = `⚡ ${t(`triton_speed_${speed}`)}`;
+      speedBtn.dataset.speed = String(speed);
+      speedBtn.setAttribute('aria-label', `${t('triton_speed_title')}: ${t(`triton_speed_${speed}`)}`);
       machine.classList.toggle('fs', inFree);
       if (linesTotal > 1) {
         const locked = spinning || inFree || auto;
@@ -389,7 +453,9 @@ export function createSlotGame(meta) {
         return `<div class="row"><div class="pay-sym">${symHtml(i)}</div><div class="grow"><b>${s.name}</b><small>${text}</small></div></div>`;
       }).join('');
       let bonusText = '';
-      if (d.bonus?.type === 'respin') {
+      if (d.bonus?.type === 'train') {
+        bonusText = `<p style="margin-bottom:4px">${t('paytable_train', { picks: d.bonus.picks, safes: d.bonus.safes, max: Math.max(...d.bonus.values) })}</p>`;
+      } else if (d.bonus?.type === 'respin') {
         const bs = d.symbols.find((s) => s.id === d.bonus.symbol);
         bonusText = `<p style="margin-bottom:4px">${t('paytable_respin', { n: d.bonus.trigger, sym: bs?.name || d.bonus.symbol })}</p>`;
       }
@@ -414,6 +480,7 @@ export function createSlotGame(meta) {
   }
 
   function unmount() {
+    document.querySelectorAll('.train-bonus').forEach((n) => n.remove());
     activeCleanup?.();
     activeCleanup = null;
     document.documentElement.dataset.slot = '';

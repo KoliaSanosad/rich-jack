@@ -1,0 +1,89 @@
+/* «Ограбление поезда» — бонусная игра Дикого Запада */
+.train-bonus {
+  position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(8px, 1.8vh, 16px); padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 50% 30%, #6b3b1488 0%, transparent 60%),
+    linear-gradient(180deg, #1a0e05f2 0%, #2a170af5 55%, #120903fa 100%);
+  color: #f4e6c6; animation: tb-in .35s ease-out;
+}
+.train-bonus.is-leaving { animation: tb-out .26s ease-in forwards; }
+.train-bonus.shake { animation: tb-shake .38s ease-out; }
+@keyframes tb-in { from { opacity: 0; transform: scale(1.04); } }
+@keyframes tb-out { to { opacity: 0; transform: scale(.98); } }
+@keyframes tb-shake { 20% { transform: translate(-5px, 2px); } 40% { transform: translate(4px, -3px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, -1px); } }
+
+.tb-smoke { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tb-smoke::before, .tb-smoke::after { content: ''; position: absolute; width: 60vmax; height: 30vmax; border-radius: 50%;
+  background: radial-gradient(#ffffff14, transparent 65%); left: -20vmax; top: 6%; animation: tb-drift 14s linear infinite; }
+.tb-smoke::after { top: 62%; left: 50%; animation-duration: 19s; animation-direction: reverse; }
+@keyframes tb-drift { to { transform: translateX(40vmax); } }
+
+.tb-head { text-align: center; position: relative; }
+.tb-title { font: 400 clamp(26px, 8vw, 38px)/1 var(--title); letter-spacing: 2px; color: #ffd24a;
+  text-shadow: 0 3px 0 #5a2c08, 0 0 18px #ff9a2e88; }
+.tb-sub { margin-top: 6px; font-size: 14px; font-weight: 700; color: #f4e6c6; min-height: 18px; }
+
+/* вагон: деревянная обшивка, крыша, колёса */
+.tb-wagon { position: relative; width: min(100%, 420px); }
+.tb-roof { height: 16px; margin: 0 -8px; border-radius: 10px 10px 2px 2px;
+  background: linear-gradient(180deg, #4b3826, #251a10); border: 2px solid #120b05; box-shadow: 0 4px 10px #0009; }
+.tb-body { padding: 12px; border: 3px solid #120b05; border-top: 0; border-radius: 0 0 8px 8px;
+  background:
+    repeating-linear-gradient(90deg, #00000000 0 38px, #00000055 38px 40px),
+    linear-gradient(180deg, #8a4f22, #5c3214 60%, #3e210c);
+  box-shadow: inset 0 0 0 2px #b4773c55, inset 0 -10px 18px #0007, 0 10px 24px #000b; }
+.tb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tb-wheels { display: flex; justify-content: space-between; padding: 0 18px; margin-top: -8px; position: relative; z-index: -1; }
+.tb-wheels i { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle, #6d7278 0 22%, #2a2d31 24% 60%, #111 62%);
+  border: 3px solid #0b0c0d; box-shadow: 0 4px 6px #0009; }
+.tb-wheels i:nth-child(2) { margin-right: auto; margin-left: 10px; }
+.tb-wheels i:nth-child(3) { margin-left: auto; margin-right: 10px; }
+
+/* сейф */
+.tb-safe { position: relative; aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; border-radius: 12px;
+  background: linear-gradient(180deg, #2b1a0c, #160c04); border: 2px solid #120b05; box-shadow: inset 0 1px 0 #ffffff1a, 0 4px 8px #0008;
+  transition: transform .15s; overflow: hidden; }
+.tb-safe:not(:disabled):hover { transform: translateY(-2px); }
+.tb-safe:not(:disabled):active { transform: translateY(1px) scale(.98); }
+.tb-safe:disabled { opacity: 1; cursor: default; }
+.tb-safe-art { position: absolute; inset: 7%; display: block; transition: transform .35s ease-in, opacity .3s; }
+.tb-safe-art svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 3px #000a); }
+.tb-fuse { position: absolute; width: 34%; right: 4%; top: 4%; opacity: 0; transform: scale(.4) rotate(-20deg); transition: opacity .15s, transform .2s; }
+.tb-fuse svg { width: 100%; display: block; }
+.tb-fuse::after { content: ''; position: absolute; right: 2%; top: -6%; width: 9px; height: 9px; border-radius: 50%;
+  background: radial-gradient(#fff, #ffd24a 40%, #ff5a1a 70%, transparent 72%); box-shadow: 0 0 10px #ffb02e; animation: tb-spark .12s linear infinite alternate; }
+@keyframes tb-spark { to { transform: scale(1.5); opacity: .7; } }
+.tb-safe.is-fuse .tb-fuse { opacity: 1; transform: none; }
+.tb-flash { position: absolute; inset: -30%; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle, #fffbe0 0%, #ffd24a 22%, #ff7a1a 45%, #6b2a0a00 70%); }
+.tb-safe.is-boom .tb-flash { animation: tb-boom .55s ease-out forwards; }
+@keyframes tb-boom { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.3); } }
+.tb-safe.is-boom .tb-fuse { opacity: 0; transition-duration: .05s; }
+.tb-safe.is-open .tb-safe-art, .tb-safe.is-missed .tb-safe-art { transform: perspective(200px) rotateY(-70deg) translateX(-30%); opacity: .25; }
+
+/* добыча в сейфе */
+.tb-prize { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  opacity: 0; transform: scale(.4); transition: opacity .25s, transform .35s cubic-bezier(.2, 1.5, .4, 1); }
+.tb-prize b { font: 400 clamp(20px, 6.2vw, 30px)/1 var(--title); color: #ffd24a; text-shadow: 0 2px 0 #5a2c08, 0 0 12px #ffb02e99; }
+.tb-prize small { font-size: clamp(10px, 3vw, 13px); font-weight: 700; color: #f7e3b4; }
+.tb-safe.is-open, .tb-safe.is-missed { background: radial-gradient(circle at 50% 45%, #5b3a12, #1a0e05 75%); }
+.tb-safe.is-open { border-color: #ffd24a; box-shadow: 0 0 16px #ffb02e99, inset 0 0 14px #ffb02e55; }
+.tb-safe.is-open .tb-prize { opacity: 1; transform: none; }
+.tb-safe.is-open.is-rich { animation: tb-rich .6s ease-in-out infinite alternate; }
+@keyframes tb-rich { to { box-shadow: 0 0 28px #ffd24a, inset 0 0 18px #ffd24a88; } }
+.tb-safe.is-missed .tb-prize { opacity: .5; transform: scale(.85); filter: grayscale(.6); }
+
+.tb-loot { text-align: center; position: relative; }
+.tb-loot small { display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #c6ab7c; }
+.tb-loot b { font: 400 clamp(28px, 8vw, 36px)/1.1 var(--title); color: #ffd24a; text-shadow: 0 2px 0 #5a2c08, 0 0 14px #ffb02e88; }
+.train-bonus.is-finished .tb-loot b { animation: tb-loot .5s ease-out; }
+@keyframes tb-loot { 50% { transform: scale(1.18); } }
+.tb-auto { position: relative; min-height: 40px; padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: 14px;
+  color: #f4e6c6; background: linear-gradient(180deg, #2c1d10, #160d06); border: 1.5px solid #8a5f28; }
+.tb-auto[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .train-bonus, .train-bonus.shake, .tb-smoke::before, .tb-smoke::after, .tb-fuse::after,
+  .tb-safe.is-boom .tb-flash, .tb-safe.is-open.is-rich, .train-bonus.is-finished .tb-loot b { animation: none !important; }
+}

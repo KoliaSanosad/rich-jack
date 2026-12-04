@@ -42,6 +42,8 @@ export const sfx = {
   anticip: () => tone(420, 0.5, { type: 'sine', vol: 0.09, slide: 2.4 }),
   freeSpins: () => tone(150, 1.0, { type: 'sawtooth', vol: 0.08, slide: 8 }),
   coin: () => tone(1200, 0.1, { type: 'square', vol: 0.05, slide: 1.5 }),
+  // взрыв сейфа: низкий раскатистый удар с треском
+  boom: () => { tone(110, 0.55, { type: 'sawtooth', vol: 0.16, slide: 0.25 }); tone(70, 0.7, { type: 'square', vol: 0.1, slide: 0.4, delay: 0.03 }); tone(900, 0.12, { type: 'square', vol: 0.05, slide: 0.3 }); },
   tritonSpin: () => [110, 146, 196].forEach((f, i) => tone(f, 0.52, { type: 'sine', vol: 0.035, delay: i * 0.07, slide: 0.72 })),
   tritonStop: (i) => tone(330 + i * 34, 0.11, { type: 'triangle', vol: 0.075, slide: 1.12 }),
   tritonHero: (hero) => {

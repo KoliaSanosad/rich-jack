@@ -455,6 +455,16 @@
   .triton-info-stack .triton-small-action { height: 30px; }
   .triton-actions { padding-bottom: 3px; }
 }
+/* узкий и невысокий телефон (360×740 и подобные): чтобы всё влезало без прокрутки */
+@media (max-width: 400px) and (max-height: 760px) {
+  .triton-screen { gap: 3px; }
+  .triton-heading h1 { font-size: 20px; margin: 2px 0 1px; }
+  .triton-hero { height: 42px; }
+  .triton-result { min-height: 30px; padding: 2px 10px; }
+  .triton-spin { width: 68px; height: 68px; }
+  .triton-auto-box { height: 60px; }
+  .triton-info-stack .triton-small-action { height: 28px; }
+}
 @media (max-width: 350px) {
   .triton-heroes { gap: 3px; }
   .triton-hero { gap: 4px; padding: 4px; }

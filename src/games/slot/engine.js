@@ -101,7 +101,21 @@ export function createEngine(def) {
         }
       }
     }
-    const total = base.total + (bonus ? bonus.result.total : 0);
+    if (def.bonus?.type === 'train') {
+      // «Ограбление поезда»: динамит хотя бы на каждом барабане → бонусная игра с сейфами.
+      // Множители всех сейфов разыгрываются сразу, честным генератором; игрок выбирает,
+      // какие вскрыть, но содержимое от выбора не зависит (каждый сейф — отдельный розыгрыш).
+      const sym = def.symbols.findIndex((s) => s.id === def.bonus.symbol);
+      if (sym >= 0 && grid.every((col) => col.includes(sym))) {
+        const { values, weights, safes } = def.bonus;
+        const tw = weights.reduce((a, b) => a + b, 0);
+        const cells = [];
+        grid.forEach((col, reel) => col.forEach((s, row) => s === sym && cells.push([reel, row])));
+        bonus = { type: 'train', safes: Array.from({ length: safes }, () => values[pick(weights, tw)]), cells };
+      }
+    }
+    // выигрыш ограбления зависит от выбора сейфов и начисляется после бонусной игры
+    const total = base.total + (bonus?.result ? bonus.result.total : 0);
     return { base, bonus, total };
   }
 
