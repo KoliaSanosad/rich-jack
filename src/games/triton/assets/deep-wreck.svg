@@ -1,0 +1,268 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" preserveAspectRatio="xMidYMax meet" fill="none" xmlns:c2pa="http://c2pa.org/manifest">
+  <!-- Дальний план: затонувший галеон на песчаном дне, раскрытый сундук с сокровищами.
+       Композиция по типичным референсам «sunken ship + treasure»: корабль лежит на скале
+       и переломился о неё — корма отломилась и осела, нос нависает над краем камня,
+       в борту пробоина с открытыми шпангоутами, из неё к сундуку тянется дорожка монет.
+       Свет сверху: верхние кромки чуть светлее, низ тонет в мути. Собственная графика проекта. -->
+  <defs>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#145a6c"/>
+      <stop offset=".18" stop-color="#0d4253"/>
+      <stop offset="1" stop-color="#072534"/>
+    </linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a3242"/>
+      <stop offset=".45" stop-color="#062431"/>
+      <stop offset="1" stop-color="#041a24"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".55" r=".5">
+      <stop offset="0" stop-color="#ffd37a" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#e6a940" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#e6a940" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9a8"/>
+      <stop offset=".5" stop-color="#e2ac45"/>
+      <stop offset="1" stop-color="#8a5a1c"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6a4e30"/>
+      <stop offset="1" stop-color="#33261a"/>
+    </linearGradient>
+    <linearGradient id="rockF" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d3d4d"/>
+      <stop offset=".5" stop-color="#082c3a"/>
+      <stop offset="1" stop-color="#05202b"/>
+    </linearGradient>
+    <!-- линии разлома: рваные, у кормы и носа немного разные, чтобы край не совпадал -->
+    <clipPath id="bowCut"><path d="M-66-400-60-100-70-74-56-50-68-24-58 0-70 22-60 60H400V-400Z"/></clipPath>
+    <clipPath id="sternCut"><path d="M-400-400H-80l-6 300 8 24-12 26 10 22-12 26 8 22-6 40H-400Z"/></clipPath>
+    <g id="shipParts">
+    <!-- бизань: цела, наклонена назад, на рее рваный парус -->
+    <path stroke="#05202c" stroke-width="5" stroke-linecap="round" d="M-162-98-182-262"/>
+    <path stroke="#05202c" stroke-width="2.5" d="M-205-232l52-6M-200-196l44-5"/>
+    <path fill="#0d4152" opacity=".55"
+          d="M-202-230l46-6c2 14-2 24 4 34-6 4-8 14-14 10-4 8-10 2-14 10-4-10-12-4-14-14-6 2-8-8-10-12 4-8 0-14 2-22Z"/>
+    <!-- фок-мачта: наклонена вперёд, верх обломан -->
+    <path stroke="#05202c" stroke-width="5.5" stroke-linecap="round" d="M138-70 156-222"/>
+    <path fill="#05202c" d="m153-224 8-6 1 8 6-3-2 7Z"/>
+    <path stroke="#05202c" stroke-width="2.5" d="M120-180l66 6M128-130l52 4"/>
+    <!-- рваный фок, полощется на рее -->
+    <path fill="#0d4152" opacity=".5"
+          d="M122-178l62 6c-2 10 4 20-2 30 4 8-4 12-2 20-8-2-10 8-16 4-4 6-12 0-16 6-2-8-10-6-12-14-6-2-4-10-8-14 4-6-2-12 0-18-4-6-2-12-6-20Z"/>
+    <!-- обломок грот-мачты на палубе -->
+    <path stroke="#05202c" stroke-width="7" stroke-linecap="round" d="M14-58 10-128"/>
+    <path fill="#05202c" d="m5-128 3-10 4 6 3-9 3 12Z"/>
+
+    <!-- такелаж: часть натянута, часть оборвана и провисла -->
+    <g stroke="#0a3446" stroke-width=".9">
+      <path d="M-182-260-210-96M-182-260-60-60M156-220 200-62M156-220 96-58"/>
+      <path d="M-180-240c30 30 40 90 70 160M10-126c-20 20-50 30-90 40"/>
+      <path d="M154-200c40 10 70 30 112 58M-170-200c-16 40-24 80-30 104"/>
+    </g>
+
+    <!-- бушприт -->
+    <path stroke="#05202c" stroke-width="4" stroke-linecap="round" d="M196-62 282-100"/>
+
+    <!-- корпус: высокая корма слева, низкий шкафут, бак и клюв справа -->
+    <path fill="url(#hull)"
+          d="M-208-104h66l5 28h46l5-14h196l5-15h56l26 10 34 2-28 14c8 32-14 66-60 78l-302 2c-36-8-56-34-58-66l4-39Z"/>
+    <!-- светлая верхняя кромка: свет падает сверху -->
+    <path stroke="#2a8296" stroke-opacity=".45" stroke-width="1.6"
+          d="M-208-104h66l5 28h46l5-14h196l5-15h56l26 10"/>
+    <!-- обшивка -->
+    <g stroke="#0e3d50" stroke-width="1" opacity=".8">
+      <path d="M-206-58c120 10 260 14 418 2"/>
+      <path d="M-200-36c120 10 270 12 412 0"/>
+      <path d="M-192-14c118 8 262 10 396-2"/>
+      <path d="M-178 8c110 6 240 8 362-4"/>
+    </g>
+    <!-- вельс -->
+    <path stroke="#164c5e" stroke-width="3" d="M-206-70c124 10 270 12 420 0"/>
+    <!-- кормовые окна -->
+    <g fill="#031620">
+      <rect x="-200" y="-96" width="9" height="11" rx="2"/>
+      <rect x="-186" y="-96" width="9" height="11" rx="2"/>
+      <rect x="-172" y="-96" width="9" height="11" rx="2"/>
+      <rect x="-158" y="-96" width="9" height="11" rx="2"/>
+    </g>
+    <!-- пушечные порты; один распахнут, крышка висит -->
+    <g fill="#031620">
+      <rect x="-118" y="-52" width="12" height="9" rx="1.5"/>
+      <rect x="-70" y="-50" width="12" height="9" rx="1.5"/>
+      <rect x="60" y="-50" width="12" height="9" rx="1.5"/>
+      <rect x="104" y="-52" width="12" height="9" rx="1.5"/>
+      <rect x="150" y="-55" width="12" height="9" rx="1.5"/>
+    </g>
+    <path fill="#0a3242" d="m104-43 12 0 3 12-12 1Z"/>
+    <!-- фальшборт с балясинами -->
+    <path stroke="#0a3242" stroke-width="1.2" d="M-86-66h194M-84-60v-6M-60-60v-6M-36-60v-6M-12-60v-6M12-60v-6M36-60v-6M60-60v-6M84-60v-6"/>
+
+    <!-- пробоина с открытыми шпангоутами: рваный край, внутри темнота трюма -->
+    <path fill="#03141d"
+          d="M-40-30l9-4 4 7 8-8 5 7 9-3 2 8 9 3-3 10 6 8-8 5 1 11-11 1-6 8-7-5-9 6-6-8-10 1 2-10-8-6 5-9-6-8Z"/>
+    <g stroke="#0b3546" stroke-width="2" stroke-linecap="round">
+      <path d="M-24-27c-3 14-3 28 1 42"/>
+      <path d="M-8-30c-3 15-2 30 1 46"/>
+      <path d="M8-28c-2 14-2 28 1 42"/>
+    </g>
+    <path stroke="#0b3546" stroke-width="1.4" d="M-34-8c20 3 40 3 58-1"/>
+    <!-- обломанные концы досок по краю пробоины -->
+    <path fill="#0a3242" d="m-42-32 8-1-4 5Zm46 0 9 2-7 3Zm16 20 9 3-9 2Zm-66 12 9-2-5 5Z"/>
+
+    <!-- обросли: ракушки и кораллы на кромке -->
+    <g fill="#12505e">
+      <circle cx="-196" cy="-106" r="3"/><circle cx="-190" cy="-107" r="2"/>
+      <circle cx="-150" cy="-105" r="2.4"/><circle cx="170" cy="-121" r="2.6"/>
+      <circle cx="176" cy="-122" r="1.8"/><circle cx="40" cy="-91" r="2.2"/>
+    </g>
+    <path fill="#13505a" d="M-128-78c-2-8 2-14-2-20 4 2 6 8 6 12 2-6 6-8 8-12 0 6-4 12-6 18Z"/>
+    <path fill="#13505a" d="M72-92c-1-6 2-11-1-16 3 2 5 6 5 9 2-4 5-6 6-9 0 5-3 9-5 14Z"/>
+    </g>
+  </defs>
+
+  <!-- дальние скалы в дымке -->
+  <path fill="#0b4054" opacity=".55"
+        d="M0 452c18-30 30-58 52-64 14-4 20 10 32 6 16-6 22-34 40-36 20-2 26 30 44 38 10 4 18-6 30 0 14 8 10 30 30 34v40H0Z"/>
+  <path fill="#0b4054" opacity=".45"
+        d="M600 446c-14-22-22-50-42-56-16-4-24 14-36 10-14-4-16-28-34-30-22-2-30 32-48 40-12 6-22-2-32 6-10 8-6 26-24 32v30h216Z"/>
+
+  <!-- песчаное дно с мягкими дюнами -->
+  <path fill="url(#sand)"
+        d="M0 452c40-14 84-10 126-4 50 8 86-8 140-10 46-2 70 12 118 10 52-2 92-18 140-14 30 2 54 10 76 18v68H0Z"/>
+  <path fill="#1a6a7c" opacity=".35" d="M0 452c40-14 84-10 126-4 50 8 86-8 140-10 46-2 70 12 118 10 52-2 92-18 140-14 30 2 54 10 76 18v4c-24-8-48-15-78-17-48-3-86 13-138 15-48 2-72-12-118-10-54 2-90 18-140 10-42-6-86-10-126 4Z"/>
+
+
+  <!-- ===== скала, на которой лежит корабль ===== -->
+  <!-- массив поднят под киль: корабль лежит на нём, а не висит над ним -->
+  <g transform="translate(0 -30)">
+    <!-- массив с ломаным верхом: корпус сел на него серединой, нос нависает над краем -->
+    <path fill="url(#rockF)"
+          d="M96 476c8-18 22-30 40-36l18-22 22 2 16-14 24 4 20-18 30 6 18-14 26 8 22-16 28 4 20-12 24 10 16-6 22 20 14 26 22 18 10 30 6 10l-6 22H104Z"/>
+    <!-- освещённые сверху грани -->
+    <path fill="#1f7487" opacity=".6"
+          d="M154 418l22 2 16-14 24 4 20-18 30 6 18-14 26 8 22-16 28 4 20-12 24 10 16-6 22 20-3 3-20-17-15 6-24-10-19 11-28-4-22 15-25-8-18 13-30-6-19 17-24-4-16 13-21-2-15 18c-3 1-5 3-7 4Z"/>
+    <!-- трещины и сколы -->
+    <g stroke="#04161f" stroke-width="1.1" stroke-linecap="round" opacity=".7">
+      <path d="M214 412l-4 14M392 386l-5 14 4 8M454 400l4 12M170 440l9 7"/>
+    </g>
+    <path fill="#0f4655" opacity=".7" d="M246 440l26-8 20 10-18 8ZM360 428l22-6 18 12-22 6ZM430 450l18-4 10 10-16 2Z"/>
+    <!-- обрастание на скале -->
+    <g fill="#13505a">
+      <path d="M196 404c-2-8 2-14-2-20 4 2 6 8 6 12 2-6 6-8 8-12 0 6-4 12-6 18Z"/>
+      <path d="M472 404c-1-7 2-12-1-17 3 2 5 6 5 10 2-5 5-7 7-10 0 5-3 10-5 15Z"/>
+    </g>
+    <g fill="#0c4a46"><path d="M496 418c4-14-4-24 1-36l5 1c-4 12 4 22-1 36Z"/></g>
+
+  </g>
+
+  <!-- ===== разбитый галеон ===== -->
+  <!-- корпус переломился о скалу: носовая часть лежит на камне, корма отломилась и осела -->
+  <g transform="translate(286 358) rotate(-11)">
+    <!-- в разломе — темнота трюма, торчащие шпангоуты и обломки досок -->
+    <path fill="#020d14" d="M-96-86l14 4 6-10 10 8 8-6 6 12-4 14 8 10-6 12 6 14-6 12 4 14-10 6-14-4-12 6-4-12-8-10 4-14-6-12 6-14-8-12Z"/>
+    <g stroke="#0c3a4c" stroke-width="2.6" stroke-linecap="round">
+      <path d="M-86-70c-4 30-4 60 2 90M-74-74c-3 32-2 62 3 92"/>
+    </g>
+    <g fill="#0a3242">
+      <path d="m-64-60 14 3-12 4Zm2 30 16 2-14 5Zm-2 30 14 4-14 3Zm-36-46-14-2 12 6Zm2 34-16 0 14 5Z"/>
+    </g>
+    <!-- корма: отломилась и просела к песку -->
+    <g transform="rotate(-13 -70 40) translate(-4 22)">
+      <use href="#shipParts" clip-path="url(#sternCut)"/>
+    </g>
+    <!-- нос и середина на скале -->
+    <use href="#shipParts" clip-path="url(#bowCut)"/>
+  </g>
+
+  <!-- упавший верх грот-мачты лежит на дне перед кораблём, рея торчит из песка -->
+  <g>
+    <path stroke="#05202c" stroke-width="6" stroke-linecap="round" d="M150 482 268 458"/>
+    <path stroke="#05202c" stroke-width="2.4" stroke-linecap="round" d="M222 466l-14-34M196 472l6 10"/>
+    <path fill="#0d4152" opacity=".5" d="M210 436c8 6 14 14 16 26-6 0-8 6-14 4-2 4-8 0-10 2 0-6-6-8-4-14-4-4 2-10 0-14 4-2 8-2 12-4Z"/>
+    <path fill="#05202c" d="m266 452 8 2-2 6 6 2-8 4Z"/>
+  </g>
+
+  <!-- водоросли растут с палубы и у борта, качаются в течении -->
+  <g fill="#0c4a46" opacity=".9">
+    <path d="M206 330c-6-18 4-30-2-46-3-10 2-18 0-26l6-1c2 9-2 16 1 25 6 16-3 30 2 47Z"/>
+    <path d="M372 318c4-16-6-28 0-42 3-8-1-16 2-24l5 1c-3 8 1 15-2 23-5 14 4 26 0 42Z"/>
+    <path d="M90 452c-8-22 6-38-2-58-4-12 4-22 0-32l7-1c3 11-4 21 0 32 8 20-6 36 2 58Z"/>
+    <path d="M482 446c6-22-8-36-1-56 4-11-3-20 1-30l7 1c-4 10 3 19-1 29-7 20 7 34 1 56Z"/>
+    <path d="M498 448c-4-14 4-24-1-36l5-1c4 12-4 22 1 36Z"/>
+  </g>
+
+  <!-- песок намело к подножию скалы -->
+  <path fill="url(#sand)"
+        d="M40 482c30-14 70-18 112-16 40 2 70 8 112 6 50-2 96-14 150-12 44 2 72 10 98 22v38H40Z"/>
+  <path stroke="#1d7184" stroke-opacity=".4" stroke-width="1.4"
+        d="M40 482c30-14 70-18 112-16 40 2 70 8 112 6 50-2 96-14 150-12 44 2 72 10 98 22"/>
+
+  <!-- якорь на цепи, лапа зарылась в песок -->
+  <path stroke="#05202c" stroke-width="1.6" stroke-dasharray="3 2" d="M486 352c10 30 12 60 8 96"/>
+  <g fill="#05202c" transform="translate(494 456) rotate(18)">
+    <rect x="-2" y="-16" width="4" height="22" rx="1"/>
+    <path d="M-12-12h24v3h-24Z"/>
+    <path d="M-14 0c4 8 10 10 14 10s10-2 14-10l3 3c-4 9-11 12-17 12S-13 12-17 3Z"/>
+  </g>
+
+  <!-- амфоры: одна целая, одна разбита -->
+  <g fill="#0b3444">
+    <path d="M118 462c-6-4-8-12-6-20 2-6 6-8 6-12h-3v-4h12v4h-3c0 4 4 6 6 12 2 8 0 16-6 20Z"/>
+    <path d="M140 470c-6 0-10-6-8-12l6-10 4 4 6-6 4 10c2 8-4 14-12 14Z" opacity=".85"/>
+  </g>
+
+  <!-- ===== сокровища ===== -->
+  <!-- дорожка монет из пробоины по камню к сундуку -->
+  <g fill="url(#gold)">
+    <ellipse cx="292" cy="392" rx="3.2" ry="1.5"/>
+    <ellipse cx="300" cy="404" rx="3" ry="1.4"/>
+    <ellipse cx="306" cy="418" rx="3.4" ry="1.6"/>
+    <ellipse cx="318" cy="430" rx="3" ry="1.4"/>
+    <ellipse cx="330" cy="442" rx="3.4" ry="1.6"/>
+    <ellipse cx="344" cy="452" rx="3.2" ry="1.5"/>
+  </g>
+
+  <!-- свечение золота: единственное тёплое пятно в сцене, на нём держится взгляд -->
+  <ellipse cx="404" cy="452" rx="92" ry="52" fill="url(#glow)"/>
+
+  <g transform="translate(404 462)">
+    <!-- откинутая крышка сундука -->
+    <path fill="url(#wood)" d="M-34-20c2-20 14-30 34-32s32 8 36 30Z"/>
+    <path stroke="#7a5a2a" stroke-width="2" d="M-24-22c2-14 10-22 24-24M12-46c10 4 16 12 18 24"/>
+    <!-- гора золота над краем -->
+    <path fill="url(#gold)" d="M-36-6c4-14 14-22 26-22 6-6 18-6 24 0 12 0 22 8 26 22Z"/>
+    <g fill="#fff3c6" opacity=".9">
+      <circle cx="-14" cy="-18" r="1.4"/><circle cx="6" cy="-24" r="1.6"/>
+      <circle cx="20" cy="-14" r="1.2"/><circle cx="-26" cy="-10" r="1.1"/>
+    </g>
+    <!-- кубок и самоцветы на вершине -->
+    <path fill="url(#gold)" d="M-4-38h12c0 7-3 11-5 12v6h4v3h-10v-3h4v-6c-2-1-5-5-5-12Z"/>
+    <circle cx="-20" cy="-14" r="2.4" fill="#d24a5e"/>
+    <circle cx="16" cy="-20" r="2.2" fill="#3fd0a0"/>
+    <circle cx="28" cy="-10" r="2" fill="#6a8cff"/>
+    <!-- нить жемчуга свисает через край -->
+    <g fill="#eaf6ff">
+      <circle cx="30" cy="-6" r="1.5"/><circle cx="33" cy="-2" r="1.5"/><circle cx="35" cy="2" r="1.5"/>
+      <circle cx="36" cy="6" r="1.5"/><circle cx="35" cy="10" r="1.5"/>
+    </g>
+    <!-- короб с коваными полосами -->
+    <path fill="url(#wood)" d="M-38-8h76l-3 32h-70Z"/>
+    <path fill="#b8893a" d="M-38-8h76v5h-76ZM-24-8h5l-1 32h-5ZM19-8h5l1 32h-5Z"/>
+    <rect x="-4" y="0" width="8" height="9" rx="1.5" fill="#c8963c"/>
+    <path fill="#06202c" opacity=".2" d="M-36 8h72l-2 16h-68Z"/>
+  </g>
+
+  <!-- рассыпанные монеты вокруг сундука -->
+  <g fill="url(#gold)">
+    <ellipse cx="362" cy="476" rx="4" ry="1.8"/>
+    <ellipse cx="372" cy="482" rx="3.6" ry="1.6"/>
+    <ellipse cx="446" cy="478" rx="4" ry="1.8"/>
+    <ellipse cx="456" cy="472" rx="3.4" ry="1.5"/>
+    <ellipse cx="438" cy="486" rx="3.6" ry="1.6"/>
+    <ellipse cx="384" cy="488" rx="3" ry="1.4"/>
+    <ellipse cx="466" cy="484" rx="3" ry="1.4"/>
+  </g>
+  <!-- монета стоит на ребре, наполовину в песке -->
+  <rect x="425" y="476" width="3" height="7" rx="1.4" fill="#e2ac45"/>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTplOTI4YTI1My0wNTk0LTRhNGItYmFkNC1hNGE1M2ZiNDc2NDUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaGqXDi1xmSmdthwIDCcbmAMAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo3NjE5NDlkMi1kZDg4LTQ4ZDctYTFjZC1lNGZkNjJlN2RhMDVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoWCtPN2kWT58xOZS3KzAjTQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgglUmE4PFdgMcFqhGIfUy/0FNiyBe1Jn8Ue1dbTb/Sd76kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaG/PjGa0TFHzj8BbgGyhiTEAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIHBpVyxOsT94aZq2hR4qDll6prlVsAM2Gb1odCa5Q1FyZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GT6hZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmU5MjhhMjUzLTA1OTQtNGE0Yi1iYWQ0LWE0YTUzZmI0NzY0NS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmYzOWYwZGEzLWMzNjQtNGZlYy04ZmVjLTFmMzlmNGQzMDhjN3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCVSYTg8V2AxwWqEYh9TL/QU2LIF7UmfxR7V1tNv9J3vqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggIntDXYwjmpxDuKfQnzWyP+2M/eqphU3kQvRALxN2bfWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggVn8vABWe+cJW68PGTtyO2ZszRaJoIETdtUaRL+8/Jbt0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQCASVvo79HBCaY4+h6NB94KRU4JYiq+DrswwE+ECnnj7yZNd4yt6xy8AfKnB9cOl9WEyXBCc5k0ZdZM52aLNir4=</c2pa:manifest></metadata></svg>

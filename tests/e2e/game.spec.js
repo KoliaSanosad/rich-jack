@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { ACHIEVEMENT_REWARDS } from '../../src/core/config.js';
 
 const num = async (loc) => Number((await loc.textContent()).replace(/\D/g, ''));
 const SAVE = 'rich_jack_save_v1';
@@ -26,6 +27,169 @@ test('экран 18+ при первом запуске, бонус, лобби 
   // после перезагрузки экран 18+ не показывается
   await page.reload();
   await expect(page.getByTestId('age-gate')).toHaveCount(0);
+});
+
+test('Triton: мобильный экран, спин, правила и таблица выплат', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const key = 'rich_jack_save_v1';
+    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    saved.slots = { ...(saved.slots || {}), triton: {
+      version: 1,
+      aura: { triton: { value: 100, avgBet: 10 }, siren: { value: 0, avgBet: 0 }, kraken: { value: 0, avgBet: 0 } },
+      freeSpins: null,
+      pendingOutcome: null,
+    } };
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  await page.goto('/?coins=5000');
+  await page.getByTestId('age-ok').click();
+  await dismissDaily(page);
+  await page.getByTestId('game-triton').click();
+
+  const board = page.getByTestId('triton-board');
+  await expect(board).toBeVisible();
+  await expect(board.locator('[role="row"]')).toHaveCount(5);
+  await expect(board.locator('[role="gridcell"]')).toHaveCount(15);
+  await expect(page.getByTestId('triton-aura-triton')).toBeVisible();
+  await expect(page.getByTestId('triton-aura-triton')).toHaveClass(/is-ready/);
+  await page.getByTestId('triton-aura-siren').getByRole('button').click();
+  await expect(page.locator('#modal')).toHaveAttribute('data-kind', 'triton');
+  await expect(page.locator('.modal-card')).toContainText('каждый прокрут оплачивается отдельно');
+  await page.getByTestId('modal-close').click();
+  await page.getByTestId('daily-btn').click();
+  await expect(page.locator('#modal')).toHaveAttribute('data-kind', 'triton');
+  await page.getByTestId('modal-close').click();
+  await page.getByTestId('awards-btn').click();
+  await expect(page.locator('#modal')).toHaveAttribute('data-kind', 'triton');
+  await page.getByTestId('modal-close').click();
+  const paylines = page.locator('.triton-lines');
+  await paylines.evaluate((svg) => { svg.innerHTML = '<polyline points="50,50 150,50" />'; });
+  await board.evaluate((node) => {
+    window.tritonSpinFrames = [];
+    window.tritonStopOrder = [];
+    window.tritonSpinSampler = setInterval(() => {
+      // Барабан ищем заново на каждом кадре: renderBoard() пересоздаёт разметку поля,
+      // и сохранённая ссылка указывала бы на отсоединённый узел, который уже не меняется.
+      const reel = node.querySelector('[data-reel="0"]');
+      if (!reel) return;
+      window.tritonSpinFrames.push([...reel.querySelectorAll('.triton-cell')].map((cell) => cell.dataset.sym).join(','));
+      // Надпись результата во время вращения не должна застывать на прошлом исходе.
+      const text = document.querySelector('.triton-result-text');
+      if (text) window.tritonResultTexts.push(text.textContent);
+    }, 25);
+    window.tritonResultTexts = [];
+    window.tritonStopObserver = new MutationObserver((records) => records.forEach(({ target }) => {
+      if (target.matches('.triton-reel') && !target.classList.contains('is-spinning')) window.tritonStopOrder.push(Number(target.dataset.reel));
+    }));
+    window.tritonStopObserver.observe(node, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+  await page.getByTestId('triton-spin').click();
+  await expect(page.locator('.triton-machine')).toHaveClass(/is-spinning/);
+  await expect(page.getByTestId('triton-aura-triton').locator('.triton-aura-value')).toHaveText('100%');
+  await expect(paylines.locator('polyline')).toHaveCount(0);
+  await expect(page.locator('.triton-machine')).not.toHaveClass(/is-spinning/, { timeout: 5000 });
+  await expect(page.getByTestId('triton-hero-alert')).toBeVisible();
+  await expect(page.getByTestId('triton-hero-alert')).toHaveAttribute('data-hero', 'triton');
+  expect(await page.evaluate(() => new Set(window.tritonSpinFrames).size)).toBeGreaterThan(1);
+  expect(await page.evaluate(() => window.tritonStopOrder)).toEqual([0, 1, 2, 3, 4]);
+  // во время вращения показывается своя надпись слота, а не результат прошлого спина
+  expect(await page.evaluate(() => window.tritonResultTexts.some((t) => t.includes('Погружение')))).toBe(true);
+  const firstSpinFrames = await page.evaluate(() => window.tritonSpinFrames.slice());
+  await board.evaluate(() => { window.tritonSpinFrames = []; window.tritonStopOrder = []; });
+  await page.getByTestId('triton-spin').click();
+  await expect(page.locator('.triton-machine')).toHaveClass(/is-spinning/);
+  await expect(page.locator('.triton-machine')).not.toHaveClass(/is-spinning/, { timeout: 5000 });
+  const nextSpinFrames = await page.evaluate(() => window.tritonSpinFrames.slice());
+  expect(new Set(nextSpinFrames).size).toBeGreaterThan(1);
+  expect(nextSpinFrames).not.toEqual(firstSpinFrames);
+  await board.evaluate(() => {
+    clearInterval(window.tritonSpinSampler);
+    window.tritonStopObserver.disconnect();
+  });
+
+  await page.getByTestId('triton-rules').click();
+  await expect(page.locator('.modal-card')).toContainText('CC BY 3.0');
+  // Скрытая механика средней ставки обязана быть раскрыта в правилах — требование CLAUDE.md.
+  await expect(page.locator('.modal-card')).toContainText('средней ставке');
+  await expect(page.locator('.modal-card')).toContainText('прокруты Сирены оплачивают только линии');
+  await page.getByTestId('modal-close').click();
+  // И в карточке героя видно, на какой средней ставке набрана его аура.
+  await page.getByTestId('triton-aura-triton').getByRole('button').click();
+  await expect(page.getByTestId('triton-hero-aura-line')).toHaveText(/Аура: \d+%/);
+  await expect(page.locator('.modal-card')).toContainText('средней ставке');
+  await page.getByTestId('modal-close').click();
+  await page.getByTestId('triton-pay').click();
+  await expect(page.locator('.triton-pay-row')).toHaveCount(10);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('Triton: aura updates only after reels stop and pending spin recovers after reload', async ({ page }) => {
+  // Полная длительность анимации нужна специально: перезагрузка должна случиться,
+  // пока незавершённый исход ещё лежит в сохранении. При reducedMotion спин успевал
+  // завершиться раньше reload(), и восстанавливать было уже нечего.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const saved = JSON.parse(localStorage.getItem('rich_jack_save_v1') || '{}');
+    // Сеем состояние ТОЛЬКО на первой загрузке. addInitScript выполняется и при reload,
+    // и раньше он затирал состояние слота обратно на pendingOutcome: null —
+    // восстанавливать после перезагрузки было нечего, тест не мог пройти в принципе.
+    if (!saved.slots || !saved.slots.triton) {
+      saved.balance = 5000;
+      saved.slots = { ...(saved.slots || {}), triton: {
+        version: 1,
+        aura: { triton: { value: 100, avgBet: 10 }, siren: { value: 0, avgBet: 0 }, kraken: { value: 0, avgBet: 0 } },
+        freeSpins: null,
+        pendingOutcome: null,
+      } };
+      localStorage.setItem('rich_jack_save_v1', JSON.stringify(saved));
+    }
+    // Записываем все состояния класса машины: проверять его разовым замером нельзя,
+    // повтор незавершённого спина длится около секунды и может закончиться до проверки.
+    window.__machineClasses = [];
+    setInterval(() => {
+      const machine = document.querySelector('.triton-machine');
+      if (machine) window.__machineClasses.push(machine.className);
+    }, 20);
+  });
+  await page.goto('/?game=triton');
+  await page.getByTestId('age-ok').click();
+  await dismissDaily(page);
+  await page.getByTestId('game-triton').click();
+
+  const machine = page.locator('.triton-machine');
+  const aura = page.getByTestId('triton-aura-triton').locator('.triton-aura-value');
+  await expect(aura).toHaveText('100%');
+  await page.getByTestId('triton-spin').click();
+  await expect(machine).toHaveClass(/is-spinning/);
+  await expect(aura).toHaveText('100%');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rich_jack_save_v1')).slots.triton.aura.triton.value)).toBe(100);
+
+  // Перезагружаемся строго при незавершённом исходе — иначе проверять восстановление бессмысленно.
+  await expect.poll(() => page.evaluate(
+    () => JSON.parse(localStorage.getItem('rich_jack_save_v1')).slots.triton.pendingOutcome?.payoutDeferred === true,
+  )).toBe(true);
+  await page.reload();
+  await dismissDaily(page);
+  await expect(machine).toBeVisible();
+  // Повтор исхода должен был идти — ловим его по истории класса, а не по мгновенному состоянию.
+  await expect.poll(
+    () => page.evaluate(() => (window.__machineClasses || []).some((name) => name.includes('is-spinning'))),
+    { message: 'после перезагрузки незавершённый спин не был доигран' },
+  ).toBe(true);
+  await expect(aura).toHaveText('100%');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rich_jack_save_v1')).slots.triton.aura.triton.value)).toBe(100);
+  await expect(machine).not.toHaveClass(/is-spinning/, { timeout: 5000 });
+  await expect(page.getByTestId('triton-hero-alert')).toBeVisible();
+
+  const settled = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('rich_jack_save_v1'));
+    return { balance: saved.balance, pending: saved.slots.triton.pendingOutcome };
+  });
+  expect(settled.pending).toBeNull();
+  await page.reload();
+  const balanceAfterReload = await page.evaluate(() => JSON.parse(localStorage.getItem('rich_jack_save_v1')).balance);
+  expect(balanceAfterReload).toBe(settled.balance);
 });
 
 test('оба слота играют на общем балансе', async ({ page }) => {
@@ -105,8 +269,9 @@ test('крупный выигрыш: монеты летят к балансу �
   await dismissDaily(page);
 
   const effects = await page.evaluate(async () => {
-    const storage = await import('/src/core/storage.js');
-    const { bigWin } = await import('/src/core/ui.js');
+    // window.__app — те же экземпляры модулей, что у приложения (только в DEV).
+    // Через import() здесь приходила отдельная копия storage, и баланс игры не менялся.
+    const { storage, bigWin } = window.__app;
     storage.addCoins(1000);
     bigWin(1000, 'mega');
     const flights = [...document.querySelectorAll('.credit-flight')];
@@ -199,7 +364,9 @@ test('20 вращений подряд: баланс сходится', async ({
     await expect(page.getByTestId('fs-banner')).toBeHidden({ timeout: 20_000 });
   }
   const save = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), SAVE);
-  expect(save.balance).toBe(100000 - save.stats.totalBet + save.stats.totalWon);
+  // к ставкам и выигрышам добавляются монеты за полученные награды
+  const rewards = Object.keys(save.achievementRewards || {}).reduce((sum, id) => sum + (ACHIEVEMENT_REWARDS[id] || 0), 0);
+  expect(save.balance).toBe(100000 - save.stats.totalBet + save.stats.totalWon + rewards);
   expect(await num(page.getByTestId('balance'))).toBe(save.balance);
 });
 
@@ -230,4 +397,56 @@ test('автопрокрутка крутит заданное число раз
   await expect(page.getByTestId('fs-banner')).toBeHidden();
   const spinsAfter = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).stats.spins, SAVE);
   expect(spinsAfter - spinsBefore).toBe(5);
+});
+
+test('кнопка «Назад» в браузере: закрывает окно, выводит из игры, из лобби уводит с сайта', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('age-ok').click();
+  // ежедневный бонус открылся сам — «Назад» закрывает окно, страница остаётся
+  await expect(page.locator('#modal')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#modal')).toBeHidden();
+  await expect(page.getByTestId('game-triton')).toBeVisible();
+
+  // окно в лобби
+  await page.getByTestId('awards-btn').click();
+  await expect(page.locator('#modal')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#modal')).toBeHidden();
+  await expect(page.getByTestId('game-nebesny')).toBeVisible();
+
+  // игра и окно внутри игры: первое «Назад» закрывает окно, второе выводит в лобби
+  await page.getByTestId('game-triton').click();
+  await expect(page.getByTestId('triton-board')).toBeVisible();
+  await page.locator('.triton-pay').click();
+  await expect(page.locator('#modal')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#modal')).toBeHidden();
+  await expect(page.getByTestId('triton-board')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId('triton-board')).toHaveCount(0);
+  await expect(page.getByTestId('game-triton')).toBeVisible();
+
+  // окно закрыли своей кнопкой — «Назад» сразу выводит из игры
+  await page.getByTestId('game-western').click();
+  await expect(page.getByTestId('spin')).toBeVisible();
+  await page.getByTestId('pay-btn').click();
+  await page.getByTestId('modal-close').click();
+  await page.goBack();
+  await expect(page.getByTestId('spin')).toHaveCount(0);
+  await expect(page.getByTestId('game-western')).toBeVisible();
+
+  // быстрые переходы своей кнопкой: выйти и сразу открыть другую игру — игра остаётся открытой
+  await page.getByTestId('game-nebesny').click();
+  await page.getByTestId('back-btn').click();
+  await page.getByTestId('game-triton').click();
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId('triton-board')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId('game-triton')).toBeVisible();
+
+  // из лобби «Назад» уводит с сайта
+  const url = page.url();
+  await page.goBack().catch(() => {});
+  await expect.poll(() => page.url(), { timeout: 5000 }).not.toBe(url);
 });

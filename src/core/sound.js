@@ -38,6 +38,13 @@ export const sfx = {
   anticip: () => tone(420, 0.5, { type: 'sine', vol: 0.09, slide: 2.4 }),
   freeSpins: () => tone(150, 1.0, { type: 'sawtooth', vol: 0.08, slide: 8 }),
   coin: () => tone(1200, 0.1, { type: 'square', vol: 0.05, slide: 1.5 }),
+  tritonSpin: () => [110, 146, 196].forEach((f, i) => tone(f, 0.52, { type: 'sine', vol: 0.035, delay: i * 0.07, slide: 0.72 })),
+  tritonStop: (i) => tone(330 + i * 34, 0.11, { type: 'triangle', vol: 0.075, slide: 1.12 }),
+  tritonHero: (hero) => {
+    const notes = { triton: [392, 523, 784], siren: [659, 784, 988], kraken: [196, 147, 110] }[hero] || [392, 523, 784];
+    notes.forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.085, delay: i * 0.1 }));
+  },
+  tritonBonus: () => [220, 330, 440, 660].forEach((f, i) => tone(f, 0.24, { type: 'sine', vol: 0.075, delay: i * 0.08 })),
 };
 
 export function isOn() {

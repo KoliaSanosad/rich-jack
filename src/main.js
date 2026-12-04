@@ -4,7 +4,7 @@ import { MIN_BET } from './core/config.js';
 import { randomInt, weightedIndex } from './core/rng.js';
 import { sfx, toggle as toggleSound } from './core/sound.js';
 import { $, fmt } from './core/util.js';
-import { COIN_SVG, coinInline, initModal, openModal, closeModal, isModalOpen, toast, bigWin, coinBurst } from './core/ui.js';
+import { COIN_SVG, coinInline, initModal, openModal, closeModal, isClosableModalOpen, onModalOpen, isModalOpen, toast, bigWin, coinBurst } from './core/ui.js';
 import { needsAgeGate, showAgeGate } from './core/age.js';
 import { createBetPanel } from './core/bet.js';
 import * as bonuses from './core/bonuses.js';
@@ -34,6 +34,10 @@ const api = {
   sound: sfx,
   getBalance: () => storage.getBalance(),
   getBet: () => (betPanel ? betPanel.getBet() : MIN_BET),
+  getSlotState: (id) => storage.getSlotState(id),
+  saveSlotState: (id, slotState) => storage.saveSlotState(id, slotState),
+  settleSlotSpin: (id, bet, win, slotState) => storage.settleSlotSpin(id, bet, win, slotState),
+  completeSlotSpin: (id, outcomeId, win, slotState) => storage.completeSlotSpin(id, outcomeId, win, slotState),
   setBetLocked: (v) => betPanel?.setLocked(v),
   getLines: () => storage.get().settings.lines,
   setLines: (n) => storage.update((s) => { s.settings.lines = n; }),
@@ -41,13 +45,17 @@ const api = {
   bet: (amount) => storage.spendCoins(amount),
   win: (amount) => storage.addCoins(amount),
   needCoins: () => { if (storage.getBalance() < MIN_BET) showRescue(); else toast(t('bet_not_enough')); },
-  reportRound: ({ bet = 0, win = 0, freeSpinsTriggered = false, wild5 = false }) => {
+  reportRound: ({ gameId = null, bet = 0, win = 0, freeSpinsTriggered = false, bonusTriggered = false, wild5 = false, hero = null }) => {
     storage.update((s) => {
-      if (bet > 0) { s.stats.spins++; s.stats.totalBet += bet; }
+      if (bet > 0) {
+        s.stats.spins++;
+        s.stats.totalBet += bet;
+        if (gameId) s.stats.gameSpins[gameId] = (s.stats.gameSpins[gameId] || 0) + 1;
+      }
       s.stats.totalWon += win;
       s.stats.biggestWin = Math.max(s.stats.biggestWin, win);
     });
-    toastAchievements(checkAchievements({ win, bet, freeSpinsTriggered, wild5 }));
+    toastAchievements(checkAchievements({ gameId, win, bet, freeSpinsTriggered, bonusTriggered, wild5, hero }));
   },
   afterIdle: async () => {
     await ads.maybeShowInterstitial({ spinning: false });
@@ -124,9 +132,20 @@ function fillLobbyArt() {
   lobbyArtDone = true;
 }
 
+// Символы фона лобби снимаем при входе в слот: в слоте этот слой скрыт (display: none),
+// а у символов градиенты подключены по id. Скрытая копия идёт в документе раньше, браузер
+// берёт градиент из неё и рисует символы в таблице выплат и на барабанах без заливки.
+function clearLobbyArt() {
+  const host = document.querySelector('.lobby-reels');
+  if (host) host.innerHTML = '';
+  lobbyArtDone = false;
+}
+
 function openGame(id) {
   const game = gameById(id);
   if (!game) return;
+  ensureBackGuard();
+  clearLobbyArt();
   if (currentGame) currentGame.unmount();
   if (betPanel) { betPanel.destroy(); betPanel = null; }
   clearScreen();
@@ -151,7 +170,29 @@ function setLegal() {
 }
 
 // ---------- запуск ----------
+// Кнопка «Назад» в браузере. Пока открыта игра или окно, в истории лежит одна запись-заглушка.
+// «Назад» снимает её, а игра делает свой шаг назад: закрывает окно, иначе выходит в лобби;
+// если отступать ещё есть куда — заглушка ставится снова. Из лобби «Назад» уводит с сайта.
+// Код сам никогда не вызывает history.back() в ответ на действия игрока: этот вызов
+// асинхронный и при быстрых нажатиях срабатывал бы уже на другом экране.
+const awayFromLobby = () => !!currentGame || isClosableModalOpen();
+function ensureBackGuard() {
+  if (history.state?.rj !== 'guard') history.pushState({ rj: 'guard' }, '');
+}
+onModalOpen(ensureBackGuard);
+if (history.state?.rj !== 'root') history.replaceState({ rj: 'root' }, '');
+window.addEventListener('popstate', (e) => {
+  if (e.state?.rj === 'guard') return; // «Вперёд» на заглушку — ничего не делаем
+  if (isClosableModalOpen()) closeModal();
+  else if (currentGame) showLobby();
+  else { history.back(); return; } // уже в лобби: уходим с сайта, как обычно
+  if (awayFromLobby()) ensureBackGuard();
+});
+
 function start() {
+  // монеты за награды, полученные раньше (до появления оплаты наград), и за условия,
+  // выполненные вне спина (баланс, серия ежедневного бонуса)
+  toastAchievements(checkAchievements(null));
   renderTop();
   showLobby();
   if (bonuses.dailyStatus().available) showDaily();
@@ -192,6 +233,10 @@ if (import.meta.env.DEV) {
   }
   const gameParam = new URLSearchParams(location.search).get('game');
   if (gameParam && gameById(gameParam) && storage.get().ageConfirmed) openGame(gameParam);
+  // Для браузерных тестов: ровно те же экземпляры модулей, что использует приложение.
+  // Динамический import() внутри page.evaluate отдаёт отдельную копию модуля, и проверка
+  // уходит в состояние-сироту, не связанное с открытой игрой.
+  window.__app = { storage, bigWin };
   window.монеты = (n) => { if (typeof n === 'number' && n >= 0) setCoins(n); else storage.addCoins(10000); return storage.getBalance(); };
   window.сброс = () => { storage.reset(); location.reload(); };
 }

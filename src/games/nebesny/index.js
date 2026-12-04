@@ -1,5 +1,6 @@
 // Игра «Небесный Куш» — слот 1. Контракт { id, title, tag, icon, category, mount, unmount }.
 import { createSlotGame } from '../slot/game.js';
+import './bigwin.js'; // своя анимация крупного выигрыша
 import { NEBESNY_DEF } from './config.js';
 import { SYMBOL_SVG } from './symbols.js';
 

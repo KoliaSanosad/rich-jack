@@ -31,13 +31,51 @@ export const INTERSTITIAL_MIN_INTERVAL_MS = 4 * 60 * 1000; // 4 минуты
 
 // Пакеты (только в приложении, Google Play Billing). Цена здесь — для справки,
 // в приложении показывается цена из Google Play.
+// tag — ключ текста метки в src/i18n (пустая строка — без метки).
 export const PRODUCTS = [
   { id: 'coins_1000', coins: 1000, price: '$2.99', tag: '' },
-  { id: 'coins_2500', coins: 2500, price: '$4.99', tag: '+50%' },
-  { id: 'coins_6000', coins: 6000, price: '$9.99', tag: 'Популярный' },
-  { id: 'coins_15000', coins: 15000, price: '$19.99', tag: 'Самый выгодный' },
+  { id: 'coins_2500', coins: 2500, price: '$4.99', tag: 'shop_tag_bonus50' },
+  { id: 'coins_6000', coins: 6000, price: '$9.99', tag: 'shop_tag_popular' },
+  { id: 'coins_15000', coins: 15000, price: '$19.99', tag: 'shop_tag_best' },
   { id: 'no_ads', coins: 0, price: '$2.99', tag: '', noAds: true },
 ];
+
+// Награды за достижения: монеты, начисляются один раз в момент получения награды.
+// Награды, полученные до появления монет за них, оплачиваются один раз при следующей проверке.
+export const ACHIEVEMENT_REWARDS = {
+  // общие: лесенка за число вращений во всех слотах
+  first_spin: 100,
+  spins_10: 150,
+  spins_50: 300,
+  spins_100: 500,
+  spins_250: 800,
+  spins_500: 1200,
+  spins_1000: 2000,
+  spins_2500: 4000,
+  spins_5000: 7500,
+  // общие: события
+  free_spins: 500,
+  big_win: 700,
+  wild5: 1000,
+  rich_10k: 1000,
+  rich_100k: 5000,
+  daily_7: 1500,
+  // свои награды каждого слота
+  nebesny_spins_100: 400,
+  nebesny_bonus: 500,
+  nebesny_big: 700,
+  western_spins_100: 400,
+  western_bonus: 500,
+  western_big: 700,
+  triton_spins_100: 400,
+  triton_bonus: 500,
+  triton_big: 700,
+  triton_hero_triton: 400,
+  triton_hero_siren: 400,
+  triton_hero_kraken: 600,
+};
+// Множитель ставки для наград «крупный выигрыш» (общей и в каждом слоте).
+export const ACHIEVEMENT_BIG_WIN_X = 20;
 
 // Автопрокрутка: число прокрутов (2–100).
 export const AUTOSPIN = { presets: [10, 25, 50, 100], min: 2, max: 100 };

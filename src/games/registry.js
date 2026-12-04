@@ -2,8 +2,9 @@
 // Каждая игра — контракт { id, title, tag, icon, category, mount(container, api), unmount() }.
 import nebesny from './nebesny/index.js';
 import western from './western/index.js';
+import triton from './triton/game.js';
 
-export const GAMES = [nebesny, western];
+export const GAMES = [nebesny, western, triton];
 
 // Разделы лобби (в порядке показа).
 export const CATEGORIES = [

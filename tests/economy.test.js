@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as storage from '../src/core/storage.js';
 import * as bonuses from '../src/core/bonuses.js';
 import { checkAchievements } from '../src/core/achievements.js';
+import { ACHIEVEMENT_REWARDS } from '../src/core/config.js';
 import { clampBet, MIN_BET, STARTING_BALANCE, PRODUCTS } from '../src/core/config.js';
 import { memStore } from './memstore.js';
 import { cleanupSlotTimersOnUnmount } from '../src/games/slot/game.js';
@@ -27,6 +28,93 @@ describe('баланс', () => {
     storage.spendCoins(100);
     storage.load(store);
     expect(storage.getBalance()).toBe(1900);
+  });
+});
+
+describe('атомарное сохранение spin Triton', () => {
+  it('одной записью списывает ставку, начисляет выигрыш и сохраняет state с версией', () => {
+    const base = memStore();
+    let writes = 0;
+    const store = {
+      getItem: (key) => base.getItem(key),
+      setItem: (key, value) => { writes++; base.setItem(key, value); },
+      removeItem: (key) => base.removeItem(key),
+    };
+    storage.load(store);
+
+    const slotState = { version: 1, pendingOutcome: { id: 'spin-1', totalWin: 37 } };
+    const result = storage.settleSlotSpin('triton', 10, 37, slotState);
+
+    expect(writes).toBe(1);
+    expect(result.balance).toBe(STARTING_BALANCE - 10 + 37);
+    expect(storage.getSlotState('triton')).toEqual(slotState);
+    storage.load(store);
+    expect(storage.getBalance()).toBe(STARTING_BALANCE - 10 + 37);
+    expect(storage.getSlotState('triton')).toEqual(slotState);
+  });
+
+  it('откладывает выигрыш до завершения анимации и зачисляет его ровно один раз', () => {
+    const base = memStore();
+    let writes = 0;
+    const store = {
+      getItem: (key) => base.getItem(key),
+      setItem: (key, value) => { writes++; base.setItem(key, value); },
+      removeItem: (key) => base.removeItem(key),
+    };
+    storage.load(store);
+
+    const pending = {
+      version: 1,
+      aura: { triton: { value: 50 } },
+      pendingOutcome: { id: 'deferred-1', payoutDeferred: true, nextSlotState: { version: 1, aura: { triton: { value: 75 } } } },
+    };
+    const started = storage.settleSlotSpin('triton', 10, 0, pending);
+    expect(started.balance).toBe(STARTING_BALANCE - 10);
+    expect(storage.getBalance()).toBe(STARTING_BALANCE - 10);
+    expect(storage.getSlotState('triton').aura.triton.value).toBe(50);
+    storage.load(store);
+    expect(storage.getBalance()).toBe(STARTING_BALANCE - 10);
+    expect(storage.getSlotState('triton').pendingOutcome).toEqual(pending.pendingOutcome);
+    expect(storage.getSlotState('triton').aura.triton.value).toBe(50);
+
+    const finalState = { version: 1, aura: { triton: { value: 75 } }, pendingOutcome: null };
+    const completed = storage.completeSlotSpin('triton', 'deferred-1', 37, finalState);
+    expect(completed.balance).toBe(STARTING_BALANCE - 10 + 37);
+    expect(storage.getSlotState('triton')).toEqual(finalState);
+    const writesAfterComplete = writes;
+    storage.load(store);
+    expect(storage.completeSlotSpin('triton', 'deferred-1', 37, finalState)).toBe(false);
+    expect(writes).toBe(writesAfterComplete);
+    expect(storage.getBalance()).toBe(STARTING_BALANCE - 10 + 37);
+  });
+
+  it('отклоняет ставку выше баланса без записи и без изменения state', () => {
+    const store = memStore();
+    storage.load(store);
+    expect(storage.settleSlotSpin('triton', STARTING_BALANCE + 1, 500, { version: 1 })).toBe(false);
+    expect(storage.getBalance()).toBe(STARTING_BALANCE);
+    expect(storage.getSlotState('triton')).toBeNull();
+  });
+
+  it('добавляет слот в старое сохранение, не теряя остальные поля', () => {
+    const store = memStore();
+    store.setItem('rich_jack_save_v1', JSON.stringify({
+      balance: 321,
+      stats: { spins: 12, totalBet: 345, totalWon: 678, biggestWin: 90 },
+      achievements: { custom_achievement: '2026-11-28T12:00:00.000Z' },
+      daily: { lastDate: '2026-11-27', streak: 6 },
+      settings: { sound: false, bet: 40, lang: 'en', lines: 10 },
+    }));
+    storage.load(store);
+    storage.settleSlotSpin('triton', 10, 7, { version: 1, aura: { triton: { value: 5, avgBet: 10 } } });
+
+    const saved = JSON.parse(store.getItem('rich_jack_save_v1'));
+    expect(saved.balance).toBe(318);
+    expect(saved.stats).toMatchObject({ spins: 12, totalBet: 345, totalWon: 678, biggestWin: 90 });
+    expect(saved.achievements).toEqual({ custom_achievement: '2026-11-28T12:00:00.000Z' });
+    expect(saved.daily).toMatchObject({ lastDate: '2026-11-27', streak: 6 });
+    expect(saved.settings).toMatchObject({ sound: false, bet: 40, lang: 'en', lines: 10 });
+    expect(saved.slots.triton).toMatchObject({ version: 1, aura: { triton: { value: 5, avgBet: 10 } } });
   });
 });
 
@@ -124,6 +212,54 @@ describe('достижения (без уровней)', () => {
   });
 });
 
+describe('монеты за награды', () => {
+  it('за новую награду монеты начисляются один раз', () => {
+    storage.update((s) => { s.stats.spins = 1; });
+    const before = storage.getBalance();
+    expect(checkAchievements({ bet: 10, win: 0 })).toContain('first_spin');
+    expect(storage.getBalance()).toBe(before + ACHIEVEMENT_REWARDS.first_spin);
+    expect(checkAchievements({ bet: 10, win: 0 })).not.toContain('first_spin');
+    expect(storage.getBalance()).toBe(before + ACHIEVEMENT_REWARDS.first_spin);
+  });
+
+  it('награда, полученная до появления монет, оплачивается один раз', () => {
+    storage.update((s) => { s.achievements.spins_100 = 'old'; s.stats.spins = 100; });
+    const before = storage.getBalance();
+    const ids = checkAchievements(null);
+    expect(ids).toContain('spins_100');
+    expect(storage.getBalance()).toBeGreaterThanOrEqual(before + ACHIEVEMENT_REWARDS.spins_100);
+    const after = storage.getBalance();
+    checkAchievements(null);
+    expect(storage.getBalance()).toBe(after);
+  });
+
+  it('свои награды слота: бонус и крупный выигрыш засчитываются только в своём слоте', () => {
+    const ids = checkAchievements({ gameId: 'western', bet: 10, win: 300, bonusTriggered: true });
+    expect(ids).toContain('western_bonus');
+    expect(ids).toContain('western_big');
+    expect(ids).not.toContain('nebesny_bonus');
+    expect(ids).not.toContain('triton_big');
+  });
+
+  it('герои Тритона и 100 вращений в слоте', () => {
+    storage.update((s) => { s.stats.gameSpins = { triton: 100 }; });
+    const ids = checkAchievements({ gameId: 'triton', bet: 10, win: 0, hero: 'kraken' });
+    expect(ids).toContain('triton_hero_kraken');
+    expect(ids).toContain('triton_spins_100');
+    expect(ids).not.toContain('triton_hero_siren');
+  });
+
+  it('счётчик вращений по слотам и оплаченные награды переживают перезагрузку', () => {
+    const store = memStore();
+    storage.load(store);
+    storage.update((s) => { s.stats.gameSpins.nebesny = 7; s.stats.spins = 1; });
+    checkAchievements({ bet: 10 });
+    storage.load(store);
+    expect(storage.get().stats.gameSpins.nebesny).toBe(7);
+    expect(storage.get().achievementRewards).toHaveProperty('first_spin');
+  });
+});
+
 describe('переключение слота во время вращения', () => {
   afterEach(() => vi.useRealTimers());
 
@@ -167,5 +303,34 @@ describe('правила Google Play', () => {
       expect(Number.isInteger(p.coins)).toBe(true);
       expect(JSON.stringify(p).toLowerCase()).not.toMatch(/кэш|cash/);
     });
+  });
+});
+
+describe('состояния слотов в сохранении', () => {
+  it('сохраняет состояние слота, которого нет в defaults(), и не теряет известные id', () => {
+    const store = memStore();
+    store.setItem('rich_jack_save_v1', JSON.stringify({
+      balance: 999,
+      slots: {
+        triton: { version: 1, aura: {}, freeSpins: null, pendingOutcome: null },
+        atlantis: { version: 1, marker: 'будущий слот' },
+      },
+    }));
+
+    storage.load(store);
+
+    const slots = storage.get().slots;
+    expect(slots.atlantis).toEqual({ version: 1, marker: 'будущий слот' });
+    expect(slots.triton).toMatchObject({ version: 1 });
+    // известные id остаются на месте, иначе settleSlotSpin отказал бы с unknown slot id
+    expect(Object.keys(slots)).toEqual(expect.arrayContaining(['nebesny', 'western', 'triton']));
+  });
+
+  it('старое сохранение без slots загружается без потери баланса', () => {
+    const store = memStore();
+    store.setItem('rich_jack_save_v1', JSON.stringify({ balance: 1500, achievements: { first_spin: 'x' } }));
+    storage.load(store);
+    expect(storage.getBalance()).toBe(1500);
+    expect(storage.getSlotState('triton')).toBeNull();
   });
 });

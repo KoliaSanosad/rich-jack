@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "rtp": "node tools/rtp.js",
+    "rtp": "node tools/rtp.js && node tools/triton-rtp.js 2000000 31249 100 200000",
+    "rtp:triton": "node tools/triton-rtp.js",
     "e2e": "playwright test"
   },
   "keywords": [],

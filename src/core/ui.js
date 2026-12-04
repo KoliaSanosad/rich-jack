@@ -2,6 +2,7 @@
 import { $, el, fmt } from './util.js';
 import { sfx } from './sound.js';
 import { t } from '../i18n/index.js';
+import { startBigWinFx, stopBigWinFx, hasBigWinFx } from './bigwin-fx.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -14,15 +15,25 @@ export function initModal() {
     if (e.target.closest('[data-close]') || (e.target === $('modal') && $('modal').dataset.closable)) closeModal();
   });
 }
+// Окно, которое можно закрыть, сообщает ядру об открытии: ядро ставит запись в истории
+// браузера, чтобы кнопка «Назад» закрывала окно, а не уводила с сайта (см. main.js).
+let modalOpenHook = null;
+export function onModalOpen(fn) { modalOpenHook = fn; }
+
 export function openModal(html, { closable = true, kind = '' } = {}) {
   $('modalBody').innerHTML = html + (closable ? `<button class="btn alt" data-close data-testid="modal-close">${t('close')}</button>` : '');
   $('modal').hidden = false;
   $('modal').dataset.closable = closable ? '1' : '';
   $('modal').dataset.kind = kind;
+  if (closable) modalOpenHook?.();
   return $('modalBody');
 }
 export function closeModal() {
   $('modal').hidden = true;
+}
+/** Открыто окно, которое можно закрыть (не экран 18+). */
+export function isClosableModalOpen() {
+  return !$('modal').hidden && !!$('modal').dataset.closable;
 }
 export function isModalOpen() {
   return !$('modal').hidden;
@@ -124,11 +135,14 @@ export function bigWin(amount, tier = 'big', shakeEl = null) {
     }
   };
   requestAnimationFrame(tick);
-  animateSkyCoins();
+  // у слота со своей сценой монеты рисует сцена; иначе — общий дождь монет
+  if (hasBigWinFx()) $('bigWinCoins').innerHTML = '';
+  else animateSkyCoins();
   box.hidden = false;
+  startBigWinFx(box, tier, info.hold);
   animateBalanceCredit(Math.min(14, Math.max(8, Math.ceil(info.coins / 2))));
   clearTimeout(bigWin._t);
-  bigWin._t = setTimeout(() => { box.hidden = true; }, r ? 900 : info.hold);
+  bigWin._t = setTimeout(() => { box.hidden = true; stopBigWinFx(); }, r ? 900 : info.hold);
 }
 
 export function coinBurst(anchor, n = 7) {

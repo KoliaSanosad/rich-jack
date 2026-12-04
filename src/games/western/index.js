@@ -1,5 +1,6 @@
 // Игра «Дикий Запад» — слот 2. Контракт { id, title, tag, icon, category, mount, unmount }.
 import { createSlotGame } from '../slot/game.js';
+import './bigwin.js'; // своя анимация крупного выигрыша
 import { WESTERN_DEF } from './config.js';
 import { WESTERN_SYMBOLS } from './symbols.js';
 

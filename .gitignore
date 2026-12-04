@@ -22,3 +22,15 @@ screenshots/
 # локальные предпросмотры и скриншоты
 .shots/
 western-preview/
+
+# портрет Посейдона нужен сборке — исключение из правила *.png выше
+!src/games/triton/assets/poseidon-portrait.png
+
+# служебные папки ИИ-ассистентов — в репозиторий не идут
+.manus/
+.claude/
+
+# локальный скрипт публикации
+publish.bat
+publish-msg.txt
+publish-log.txt

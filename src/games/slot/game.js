@@ -268,7 +268,7 @@ export function createSlotGame(meta) {
         api.toast(t(inFree ? 'fs_toast_more' : 'fs_toast', { n: res.scatter.freeSpins }));
       }
       const wild5 = res.lineWins.some((w) => w.symbol === engine.wildIdx && w.count === 5);
-      api.reportRound({ bet: inFree ? 0 : bet, win: totalWin, freeSpinsTriggered: isFreeSlot && !!res.scatter.freeSpins, wild5 });
+      api.reportRound({ gameId: id, bet: inFree ? 0 : bet, win: totalWin, freeSpinsTriggered: isFreeSlot && !!res.scatter.freeSpins, bonusTriggered: !!respin, wild5 });
 
       const fsEnded = inFree && fs.left === 0;
       if (fsEnded) {
