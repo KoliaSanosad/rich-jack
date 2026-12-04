@@ -10,7 +10,11 @@ import tridentSvg from './assets/trident.svg?raw';
 registerBigWinFx('triton', ({ layer, g, W, H, tier, power, coin, rand, hold }) => {
   layer.insertAdjacentHTML('beforeend', `
     <div class="bwfx-caustic"></div>
-    <div class="bwfx-trident">${tridentSvg}</div>
+    <div class="bwfx-trident">
+      <span class="bwfx-tg bwfx-tg-lo"><span class="bwfx-tg-in">${tridentSvg}</span></span>
+      <span class="bwfx-tg bwfx-tg-hi"><span class="bwfx-tg-in">${tridentSvg}</span></span>
+      <span class="bwfx-tg">${tridentSvg}</span>
+    </div>
 `);
 
   const cx = W / 2;

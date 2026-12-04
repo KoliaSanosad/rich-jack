@@ -25,13 +25,30 @@ export function hasBigWinFx() {
   return registry.has(document.documentElement.dataset.slot);
 }
 
+// Монета для сцен — готовый растр, а не SVG: SVG-картинку браузер растрирует заново
+// под каждый новый размер, а монеты в сценах всё время меняют размер и вращаются.
+// Растр рисуется один раз и дальше только копируется. У объекта есть complete, как у Image.
+const COIN_SPRITE = 128;
 function getCoin() {
-  if (!coinImage && typeof Image !== 'undefined') {
-    coinImage = new Image();
-    coinImage.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(COIN_SVG.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" '))}`;
-  }
+  if (coinImage || typeof document === 'undefined') return coinImage;
+  const sprite = document.createElement('canvas');
+  sprite.width = COIN_SPRITE;
+  sprite.height = COIN_SPRITE;
+  sprite.complete = false;
+  coinImage = sprite;
+  if (typeof Image === 'undefined') return coinImage;
+  const img = new Image();
+  img.onload = () => {
+    const c = sprite.getContext('2d');
+    if (!c) return;
+    c.drawImage(img, 0, 0, COIN_SPRITE, COIN_SPRITE);
+    sprite.complete = true;
+  };
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(COIN_SVG.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${COIN_SPRITE}" height="${COIN_SPRITE}" `))}`;
   return coinImage;
 }
+// растр готовится заранее, к первому крупному выигрышу он уже есть
+if (typeof window !== 'undefined') setTimeout(getCoin, 0);
 
 export function stopBigWinFx() {
   if (!active) return;
@@ -65,6 +82,7 @@ export function startBigWinFx(box, tier, hold) {
   canvas.height = Math.round(H * dpr);
   const g = canvas.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.imageSmoothingQuality = 'high';
 
   const scene = factory({
     layer, canvas, g, W, H, tier, hold,

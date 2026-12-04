@@ -344,7 +344,8 @@ function mount(container, api) {
     banner.textContent = freeLeft > 0 ? t('fs_banner', { left: freeLeft, mult: 1 }) : '';
     const auto = autoLeft > 0;
     // во время автоспина «ПУСК» остаётся нажимаемым — это кнопка «СТОП»
-    spinButton.disabled = (spinning && !auto) || disposed;
+    const crediting = api.isCrediting();
+    spinButton.disabled = ((spinning || crediting) && !auto) || disposed;
     spinButton.classList.toggle('is-spinning', spinning);
     spinButton.classList.toggle('is-free', freeLeft > 0 && !auto);
     spinButton.classList.toggle('is-auto', auto);
@@ -352,7 +353,7 @@ function mount(container, api) {
     spinButton.querySelector('span').textContent = label;
     spinButton.querySelector('small').textContent = auto ? t('slot_left', { n: autoLeft }) : freeLeft > 0 ? t('slot_left', { n: freeLeft }) : '';
     spinButton.setAttribute('aria-label', label);
-    autoButton.disabled = spinning || auto || freeLeft > 0 || disposed;
+    autoButton.disabled = spinning || crediting || auto || freeLeft > 0 || disposed;
     q('.triton-auto-box').classList.toggle('is-active', auto);
     // скорость переключается отдельно от автопрокрутки, в любой момент
     speedButton.textContent = `⚡ ${t(`triton_speed_${speedLevel}`)}`;
@@ -596,6 +597,7 @@ function mount(container, api) {
   }
   function onSpinPress() {
     if (autoLeft > 0) { stopAuto(); return; }
+    if (api.isCrediting()) return; // выигрыш ещё зачисляется
     void runSpin();
   }
   function showAutoPicker() {
@@ -630,8 +632,16 @@ function mount(container, api) {
     body.querySelector('#tritonAutoNum').addEventListener('keydown', (e) => { if (e.key === 'Enter') start(Number(e.target.value)); });
   }
 
+  // Фриспины и автоспин дожидаются, пока выигрыш зачислится на баланс.
+  let waitingCredit = false;
   async function runSpin() {
-    if (spinning || disposed) return;
+    if (spinning || disposed || waitingCredit) return;
+    if (api.isCrediting()) {
+      waitingCredit = true;
+      await api.waitCredit();
+      waitingCredit = false;
+      if (spinning || disposed) return;
+    }
     const before = state;
     const free = Boolean(before.freeSpins);
     const bet = api.getBet();
@@ -708,6 +718,7 @@ function mount(container, api) {
   q('.triton-pay').addEventListener('click', () => { api.sound.click(); paytable(); });
   q('.triton-rules').addEventListener('click', () => { api.sound.click(); rules(); });
   document.addEventListener('keydown', onKeyDown);
+  const unsubCredit = api.onCreditChange(() => { if (!disposed) render(); });
   // косяки рыб и акула на фоне — каждый раз новые
   const stopSeaLife = startSeaLife(document.getElementById('bg'), { reduced: api.reduced });
   renderBoard(grid);
@@ -729,6 +740,7 @@ function mount(container, api) {
     autoLeft = 0;
     disposeDelays();
     document.removeEventListener('keydown', onKeyDown);
+    unsubCredit();
     stopSeaLife();
     api.setBetLocked(false);
   };

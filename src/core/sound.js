@@ -8,12 +8,16 @@ function ac() {
     if (!C) return null;
     ctx = new C();
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  // resume() — обещание; пока оно в пути, повторно не дёргаем
+  if (ctx.state === 'suspended' && !ac.resuming) {
+    ac.resuming = true;
+    Promise.resolve(ctx.resume()).catch(() => {}).finally(() => { ac.resuming = false; });
+  }
   return ctx;
 }
 
 function tone(freq, dur, { type = 'sine', vol = 0.15, delay = 0, slide = 0 } = {}) {
-  if (!storage.get().settings.sound) return;
+  if (!storage.isSoundOn()) return;
   const a = ac();
   if (!a) return;
   const t = a.currentTime + delay;

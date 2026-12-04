@@ -59,12 +59,19 @@ body {
 /* размытая витрина из собственной графики игр + тёмный слой поверх */
 .lobby-reels, .lobby-tint { display: none; }
 :root[data-slot="lobby"] .lobby-reels {
-  display: grid; position: absolute; inset: -14%;
-  grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 3vh 4vw;
-  place-items: center;
-  filter: blur(11px) brightness(.85) saturate(1.35);
+  display: block; position: absolute; inset: -14%;
   opacity: .7; transform: rotate(-9deg) scale(1.18); transform-origin: center;
   animation: lobbyDrift 60s ease-in-out infinite alternate; }
+/* Размытие — на внутреннем неподвижном слое, а движется внешний. Так браузер размывает
+   картинку один раз и дальше только сдвигает готовую, а не размывает заново каждый кадр. */
+:root[data-slot="lobby"] .lobby-reels-art {
+  position: absolute; inset: 0; display: grid;
+  grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 3vh 4vw;
+  place-items: center;
+  filter: blur(11px) brightness(.85) saturate(1.35); }
+/* готовая размытая картинка (lobby-art.js): фильтр уже «запечён» в неё */
+:root[data-slot="lobby"] .lobby-reels-art.is-baked { display: block; filter: none; }
+.lobby-reels-baked { display: block; width: 100%; height: 100%; }
 :root[data-slot="lobby"] .lobby-reels i { display: flex; align-items: center; justify-content: center; }
 :root[data-slot="lobby"] .lobby-reels i svg { width: min(17vw, 112px); height: min(17vw, 112px); }
 :root[data-slot="lobby"] .lobby-tint { display: block; position: absolute; inset: 0;
@@ -176,11 +183,14 @@ button:disabled { opacity: .45; cursor: default; }
 
 /* лампочки по краю автомата */
 .bulbs { position: absolute; inset: -4px; pointer-events: none; z-index: 2; }
-.bulbs i { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #fff6c4;
+.bulbs i { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #7b4a9a; }
+/* горящая лампочка — отдельный слой поверх погасшей; мигание меняет только его прозрачность,
+   это делает видеокарта, без перерисовки страницы на каждом кадре */
+.bulbs i::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #fff6c4;
   box-shadow: 0 0 6px #ffd54a, 0 0 12px #ff3df2; animation: blink 1.2s steps(1) infinite; }
-.bulbs i:nth-child(odd) { animation-delay: .6s; }
-@keyframes blink { 50% { background: #7b4a9a; box-shadow: none; } }
-.machine.winning .bulbs i { animation-duration: .25s; }
+.bulbs i:nth-child(odd)::before { animation-delay: .6s; }
+@keyframes blink { 50% { opacity: 0; } }
+.machine.winning .bulbs i::before { animation-duration: .25s; }
 
 .fs-banner { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); z-index: 3; white-space: nowrap;
   background: var(--gold-grad); color: #4a1600; padding: 5px 16px; border-radius: 999px; font-family: var(--title); font-size: 13px;
@@ -429,7 +439,7 @@ button:disabled { opacity: .45; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
   .strip.moving { transition-duration: 30ms !important; }
-  .nebula, .stars, .spin-btn::before, .bulbs i, .cell.win, .win-msg.big, .lines-overlay polyline,
+  .nebula, .stars, .spin-btn::before, .bulbs i, .bulbs i::before, .cell.win, .win-msg.big, .lines-overlay polyline,
   .bw-rays, .bw-fx *, .big-win[data-fx], .machine.shake, .reel.anticip, .big-win.epic, .burst-coin, .credit-flight, .balance.crediting, .balance.crediting .coin-ico { animation: none !important; }
   .balance.crediting { filter: drop-shadow(0 0 12px #ffd54a); }
   .lines-overlay polyline { stroke-dashoffset: 0; }
@@ -658,8 +668,8 @@ button:disabled { opacity: .45; cursor: default; }
 :root[data-slot="western"] .cell.win::before { background: radial-gradient(#ffd24a66, transparent 70%); box-shadow: inset 0 0 0 2px #ffd24a, 0 0 16px #ffb23a; }
 
 /* ---- лампочки → тёплые фонарики ---- */
-:root[data-slot="western"] .bulbs i { background: #ffdf8a; box-shadow: 0 0 6px #ffb23a, 0 0 13px #ff8a2a; animation-name: blinkW; }
-@keyframes blinkW { 50% { background: #4a2f14; box-shadow: none; } }
+:root[data-slot="western"] .bulbs i { background: #4a2f14; }
+:root[data-slot="western"] .bulbs i::before { background: #ffdf8a; box-shadow: 0 0 6px #ffb23a, 0 0 13px #ff8a2a; }
 
 /* ---- логотип: резная деревянная вывеска ---- */
 :root[data-slot="western"] .logo { padding: 12px 24px; }

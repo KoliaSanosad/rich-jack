@@ -87,6 +87,11 @@ export function get() {
   return structuredClone(state);
 }
 
+/** Включён ли звук — без копирования всего состояния (звук спрашивает это на каждый тон). */
+export function isSoundOn() {
+  return !!state?.settings?.sound;
+}
+
 export function getBalance() {
   return state.balance;
 }

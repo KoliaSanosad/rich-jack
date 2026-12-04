@@ -14,6 +14,7 @@ import { showDaily, showRescue, showAwards, showShop, showSettings, watchVideo, 
 import { IS_APP } from './core/platform.js';
 import { gameById, GAMES } from './games/registry.js';
 import { renderLobby } from './lobby/lobby.js';
+import { bakeLobbyArt } from './lobby/lobby-art.js';
 import { t, setLang } from './i18n/index.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,6 +26,61 @@ document.querySelectorAll('.coin-ico').forEach((e) => { e.innerHTML = COIN_SVG; 
 
 let currentGame = null;
 let betPanel = null;
+
+// ---------- плавное зачисление баланса ----------
+// Когда баланс растёт (выигрыш, бонус), цифра вверху не прыгает, а набегает.
+// Пока она набегает, слоты не дают крутить: спин станет доступен, когда выигрыш
+// виден на счёте. Списание ставки показывается сразу.
+const credit = { shown: null, from: 0, to: 0, t0: 0, dur: 0, raf: 0, timer: 0, waiters: [], listeners: new Set() };
+const isCrediting = () => credit.raf !== 0 || credit.timer !== 0;
+function drawBalance(v) {
+  credit.shown = v;
+  $('balance').textContent = fmt(v);
+}
+function finishCredit() {
+  cancelAnimationFrame(credit.raf);
+  clearTimeout(credit.timer);
+  const was = isCrediting();
+  credit.raf = 0;
+  credit.timer = 0;
+  drawBalance(credit.to);
+  if (!was) return;
+  const waiters = credit.waiters.splice(0);
+  waiters.forEach((resolve) => resolve());
+  credit.listeners.forEach((fn) => fn());
+}
+function creditTick(now) {
+  const k = Math.min(1, (now - credit.t0) / credit.dur);
+  const eased = 1 - Math.pow(1 - k, 3);
+  drawBalance(Math.round(credit.from + (credit.to - credit.from) * eased));
+  if (k < 1) credit.raf = requestAnimationFrame(creditTick);
+  else finishCredit();
+}
+function showBalance(target) {
+  const current = credit.shown;
+  if (current === null || reduced || target <= current) {
+    // списание, первый показ или уменьшенная анимация — сразу
+    credit.to = target;
+    if (isCrediting() && target < current) finishCredit();
+    else if (!isCrediting()) drawBalance(target);
+    return;
+  }
+  if (target === credit.to && isCrediting()) return;
+  const starting = !isCrediting();
+  // длительность зависит от размера выигрыша относительно ставки: мелкий — полсекунды,
+  // крупный — пока летят монеты
+  const ratio = (target - current) / Math.max(MIN_BET, api.getBet());
+  credit.from = current;
+  credit.to = target;
+  credit.t0 = performance.now();
+  credit.dur = Math.max(450, Math.min(2200, 450 + 420 * Math.log2(1 + ratio)));
+  cancelAnimationFrame(credit.raf);
+  clearTimeout(credit.timer);
+  credit.raf = requestAnimationFrame(creditTick);
+  // в фоновой вкладке кадры не идут — зачисление всё равно завершится
+  credit.timer = setTimeout(finishCredit, credit.dur + 250);
+  if (starting) credit.listeners.forEach((fn) => fn());
+}
 
 // ---------- api, который получает каждая игра ----------
 const api = {
@@ -44,6 +100,10 @@ const api = {
   subscribe: (cb) => storage.subscribe(cb),
   bet: (amount) => storage.spendCoins(amount),
   win: (amount) => storage.addCoins(amount),
+  // пока баланс набегает после выигрыша, крутить нельзя
+  isCrediting: () => isCrediting(),
+  waitCredit: () => (isCrediting() ? new Promise((resolve) => credit.waiters.push(resolve)) : Promise.resolve()),
+  onCreditChange: (fn) => { credit.listeners.add(fn); return () => credit.listeners.delete(fn); },
   needCoins: () => { if (storage.getBalance() < MIN_BET) showRescue(); else toast(t('bet_not_enough')); },
   reportRound: ({ gameId = null, bet = 0, win = 0, freeSpinsTriggered = false, bonusTriggered = false, wild5 = false, hero = null }) => {
     storage.update((s) => {
@@ -77,7 +137,7 @@ const SOUND_OFF_SVG = `<svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><
 
 function renderTop() {
   const st = storage.get();
-  $('balance').textContent = fmt(st.balance);
+  showBalance(st.balance);
   $('soundBtn').innerHTML = st.settings.sound ? SOUND_ON_SVG : SOUND_OFF_SVG;
   $('soundBtn').setAttribute('aria-label', st.settings.sound ? t('sound_off') : t('sound_on'));
   $('dailyBtn').classList.toggle('dot', bonuses.dailyStatus().available);
@@ -121,16 +181,41 @@ function showLobby() {
 
 // Размытый фон-витрина из собственной графики игр (символы слотов за меню).
 let lobbyArtDone = false;
-function fillLobbyArt() {
+function fillLobbyArt(bakeDelay) {
   const host = document.querySelector('.lobby-reels');
   if (!host || lobbyArtDone) return;
   const syms = GAMES.flatMap((g) => g.preview || []);
   if (!syms.length) return;
   let html = '';
   for (let i = 0; i < 40; i++) html += `<i>${syms[i % syms.length]}</i>`;
-  host.innerHTML = html;
+  host.innerHTML = `<div class="lobby-reels-art">${html}</div>`;
   lobbyArtDone = true;
+  scheduleLobbyBake(bakeDelay);
 }
+
+// Размытая витрина «запекается» в картинку, когда разметка разложена (см. lobby-art.js).
+// При смене размера окна или высоты страницы — заново, с небольшой задержкой.
+let bakeTimer = 0;
+let bakedSize = '';
+function scheduleLobbyBake(delay = 60) {
+  clearTimeout(bakeTimer);
+  bakeTimer = setTimeout(() => {
+    const host = document.querySelector('.lobby-reels');
+    const art = host?.querySelector('.lobby-reels-art');
+    if (!art || document.documentElement.dataset.slot !== 'lobby') return;
+    bakedSize = `${host.offsetWidth}x${host.offsetHeight}`;
+    void bakeLobbyArt(art);
+  }, delay);
+}
+const lobbyArtWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+  const host = document.querySelector('.lobby-reels');
+  if (!host || !lobbyArtDone || document.documentElement.dataset.slot !== 'lobby') return;
+  if (`${host.offsetWidth}x${host.offsetHeight}` === bakedSize) return;
+  // размер поменялся — собрать витрину заново под новый размер и снова запечь
+  lobbyArtDone = false;
+  fillLobbyArt(250);
+}) : null;
+lobbyArtWatch?.observe(document.querySelector('.lobby-reels'));
 
 // Символы фона лобби снимаем при входе в слот: в слоте этот слой скрыт (display: none),
 // а у символов градиенты подключены по id. Скрытая копия идёт в документе раньше, браузер

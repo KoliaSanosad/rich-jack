@@ -289,9 +289,10 @@ test('крупный выигрыш: монеты летят к балансу �
     };
   });
 
-  await expect(page.getByTestId('balance')).toHaveText('6 000');
+  // баланс не прыгает, а набегает до итоговой суммы
   await expect(page.getByTestId('balance-box')).toHaveClass(/crediting/);
   await expect(page.getByTestId('big-win')).toBeVisible();
+  await expect(page.getByTestId('balance')).toHaveText('6 000');
   expect(effects.flightCoins).toBe(13);
   expect(effects.flightStarts).toBe(13);
   expect(effects.flightsBehindSum).toBe(true);
@@ -495,4 +496,48 @@ test('Triton: кнопка «АВТО» — скорость и автопрок
   await page.waitForTimeout(2000);
   expect(await spinsOf()).toBe(stopped);
   expect(stopped).toBeLessThan(before + 60);
+});
+
+test('пока выигрыш зачисляется на баланс, крутить нельзя — во всех слотах', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?coins=5000');
+  await page.getByTestId('age-ok').click();
+  await dismissDaily(page);
+  for (const [game, spinId] of [['game-nebesny', 'spin'], ['game-western', 'spin'], ['game-triton', 'triton-spin']]) {
+    await page.getByTestId(game).click();
+    const spinBtn = page.getByTestId(spinId);
+    await expect(spinBtn).toBeEnabled();
+    const before = await page.evaluate(() => window.__app.storage.getBalance());
+    // зачисление выигрыша: цифра баланса начинает набегать
+    const shownAtStart = await page.evaluate(() => { window.__app.storage.addCoins(5000); return document.querySelector('[data-testid="balance"]').textContent; });
+    expect(shownAtStart.replace(/\s/g, '')).not.toBe(String(before + 5000));
+    await expect(spinBtn).toBeDisabled();
+    // пробел тоже не крутит, пока идёт зачисление
+    await page.keyboard.press('Space');
+    expect(await page.evaluate(() => window.__app.storage.getBalance())).toBe(before + 5000);
+    // как только сумма дошла до конца — ПУСК снова доступен
+    await expect(page.getByTestId('balance')).toHaveText(String(before + 5000).replace(/\B(?=(\d{3})+(?!\d))/g, ' '));
+    await expect(spinBtn).toBeEnabled();
+    await page.goBack();
+    await expect(page.getByTestId(game)).toBeVisible();
+  }
+});
+
+test('фон лобби запекается в готовую картинку и запекается заново после игры', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('/');
+  await page.getByTestId('age-ok').click();
+  await dismissDaily(page);
+  const baked = page.locator('.lobby-reels-art.is-baked canvas.lobby-reels-baked');
+  await expect(baked).toHaveCount(1);
+  // в слоте витрины нет, при возврате в лобби она снова готова
+  await page.getByTestId('game-western').click();
+  await expect(page.locator('.lobby-reels-art')).toHaveCount(0);
+  await page.goBack();
+  await expect(baked).toHaveCount(1);
+  const size = await baked.evaluate((c) => [c.width, c.height]);
+  expect(size[0]).toBeGreaterThan(100);
+  expect(size[1]).toBeGreaterThan(100);
+  expect(errors).toEqual([]);
 });

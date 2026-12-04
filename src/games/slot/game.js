@@ -100,7 +100,7 @@ export function createSlotGame(meta) {
     render();
 
     // события
-    spinBtn.addEventListener('click', () => { if (autoLeft > 0) stopAuto(); else spin(); });
+    spinBtn.addEventListener('click', () => { if (autoLeft > 0) stopAuto(); else userSpin(); });
     autoBtn.addEventListener('click', showAutoPicker);
     q('.pay-btn').addEventListener('click', showPaytable);
     q('.live-speed').querySelectorAll('[data-spd]').forEach((b) =>
@@ -114,9 +114,10 @@ export function createSlotGame(meta) {
         api.setLines(lines); // сохранить выбор; вызовет render через подписку
         api.sound.click();
       }));
-    const keyHandler = (e) => { if (e.code === 'Space' && !api.isModalOpen()) { e.preventDefault(); spin(); } };
+    const keyHandler = (e) => { if (e.code === 'Space' && !api.isModalOpen()) { e.preventDefault(); if (autoLeft > 0) stopAuto(); else userSpin(); } };
     document.addEventListener('keydown', keyHandler);
     const unsub = api.subscribe(render);
+    const unsubCredit = api.onCreditChange(render);
 
     // ---------- интерфейс барабанов ----------
     function buildReels() {
@@ -188,8 +189,21 @@ export function createSlotGame(meta) {
     }
 
     // ---------- вращение ----------
+    // Нажатие игрока: пока выигрыш зачисляется на баланс, крутить нельзя.
+    function userSpin() {
+      if (api.isCrediting()) return;
+      spin();
+    }
+    // Фриспины и автоспин сами дожидаются конца зачисления.
+    let waitingCredit = false;
     async function spin() {
-      if (spinning) return;
+      if (spinning || waitingCredit) return;
+      if (api.isCrediting()) {
+        waitingCredit = true;
+        await api.waitCredit();
+        waitingCredit = false;
+        if (spinning || disposed) return;
+      }
       const inFree = isFreeSlot && fs.left > 0;
       const bet = api.getBet();
       // итоговая ставка = ставка на линию × число линий (= bet). RTP не зависит от числа линий.
@@ -312,8 +326,9 @@ export function createSlotGame(meta) {
     function render() {
       const inFree = isFreeSlot && fs.left > 0;
       const auto = autoLeft > 0;
+      const crediting = api.isCrediting();
       api.setBetLocked(spinning || inFree);
-      spinBtn.disabled = spinning && !auto;
+      spinBtn.disabled = (spinning || crediting) && !auto;
       spinBtn.classList.toggle('fs', inFree);
       spinBtn.classList.toggle('busy', spinning && !auto);
       spinBtn.classList.toggle('stop', auto);
@@ -322,7 +337,7 @@ export function createSlotGame(meta) {
       if (auto) { label.textContent = t('slot_stop'); sub.textContent = t('slot_left', { n: autoLeft }); }
       else if (spinning) { label.textContent = ''; sub.textContent = ''; }
       else { label.textContent = inFree ? t('slot_free') : t('slot_spin'); sub.textContent = inFree ? `${fs.left}` : ''; }
-      autoBtn.disabled = spinning || auto || inFree;
+      autoBtn.disabled = spinning || crediting || auto || inFree;
       autoBtn.classList.toggle('active', auto);
       q('.live-speed').querySelectorAll('[data-spd]').forEach((b) => b.classList.toggle('active', Number(b.dataset.spd) === speed));
       machine.classList.toggle('fs', inFree);
@@ -393,6 +408,7 @@ export function createSlotGame(meta) {
       cleanupSlotTimersOnUnmount(timers, spinning);
       document.removeEventListener('keydown', keyHandler);
       unsub();
+      unsubCredit();
       autoLeft = 0;
     };
   }
