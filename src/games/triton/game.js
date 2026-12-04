@@ -1,5 +1,5 @@
 import './game.css';
-import { WIN_TIERS } from '../../core/config.js';
+import { WIN_TIERS, AUTOSPIN } from '../../core/config.js';
 import { completeOutcome, createInitialState, spin } from './engine.js';
 import { TRITON_DEF as def } from './config.js';
 import pearlSvg from './assets/pearl.svg?raw';
@@ -87,6 +87,11 @@ const game = {
 };
 
 let cleanup = null;
+// Скорость вращения 1–3: множитель длительностей. Живёт, пока открыта страница.
+const SPEED_FACTOR = { 1: 1, 2: 0.65, 3: 0.42 };
+const AUTO_GAP = { 1: 650, 2: 420, 3: 260 };
+let speedLevel = 1;
+const sf = () => SPEED_FACTOR[speedLevel] || 1;
 export default game;
 
 function mount(container, api) {
@@ -126,14 +131,25 @@ function mount(container, api) {
       <strong class="triton-result-text">${t('game_triton_greet')}</strong>
     </div>
     <div class="triton-actions">
-      <button class="triton-small-action triton-pay" data-testid="triton-pay">${t('nav_paytable')}</button>
+      <div class="triton-small-action triton-auto-box">
+        <button class="triton-auto" data-testid="triton-auto" aria-haspopup="dialog">
+          <span class="triton-auto-ico" aria-hidden="true">↻</span><span class="triton-auto-label">${t('nav_auto')}</span>
+        </button>
+        <button class="triton-speed-toggle" data-testid="triton-speed-toggle"></button>
+      </div>
       <button class="triton-spin" data-testid="triton-spin" aria-label="${t('slot_spin')}"><span>${t('slot_spin')}</span><small></small></button>
-      <button class="triton-small-action triton-rules" data-testid="triton-rules">${t('triton_rules_button')}</button>
+      <div class="triton-info-stack">
+        <button class="triton-small-action triton-pay" data-testid="triton-pay">${t('nav_paytable')}</button>
+        <button class="triton-small-action triton-rules" data-testid="triton-rules">${t('triton_rules_button')}</button>
+      </div>
     </div>`;
 
   const q = (selector) => container.querySelector(selector);
   const board = q('.triton-board');
   const spinButton = q('.triton-spin');
+  const autoButton = q('.triton-auto');
+  const speedButton = q('.triton-speed-toggle');
+  let autoLeft = 0;
   const resultText = q('.triton-result-text');
   const heroAlert = q('.triton-hero-alert');
 
@@ -227,7 +243,7 @@ function mount(container, api) {
         }
         return Math.min(1, d / area);
       };
-      const SETTLE = 560;
+      const SETTLE = Math.round(560 * Math.max(0.6, sf()));
       let start = 0;
       let landed = false;
       show(0);
@@ -326,13 +342,23 @@ function mount(container, api) {
     const banner = q('.triton-free-banner');
     banner.hidden = freeLeft <= 0;
     banner.textContent = freeLeft > 0 ? t('fs_banner', { left: freeLeft, mult: 1 }) : '';
-    spinButton.disabled = spinning || disposed;
+    const auto = autoLeft > 0;
+    // во время автоспина «ПУСК» остаётся нажимаемым — это кнопка «СТОП»
+    spinButton.disabled = (spinning && !auto) || disposed;
     spinButton.classList.toggle('is-spinning', spinning);
-    spinButton.classList.toggle('is-free', freeLeft > 0);
-    spinButton.querySelector('span').textContent = freeLeft > 0 ? t('slot_free') : t('slot_spin');
-    spinButton.querySelector('small').textContent = freeLeft > 0 ? t('slot_left', { n: freeLeft }) : '';
-    spinButton.setAttribute('aria-label', freeLeft > 0 ? t('slot_free') : t('slot_spin'));
-    api.setBetLocked(spinning || freeLeft > 0);
+    spinButton.classList.toggle('is-free', freeLeft > 0 && !auto);
+    spinButton.classList.toggle('is-auto', auto);
+    const label = auto ? t('slot_stop') : freeLeft > 0 ? t('slot_free') : t('slot_spin');
+    spinButton.querySelector('span').textContent = label;
+    spinButton.querySelector('small').textContent = auto ? t('slot_left', { n: autoLeft }) : freeLeft > 0 ? t('slot_left', { n: freeLeft }) : '';
+    spinButton.setAttribute('aria-label', label);
+    autoButton.disabled = spinning || auto || freeLeft > 0 || disposed;
+    q('.triton-auto-box').classList.toggle('is-active', auto);
+    // скорость переключается отдельно от автопрокрутки, в любой момент
+    speedButton.textContent = `⚡ ${t(`triton_speed_${speedLevel}`)}`;
+    speedButton.dataset.speed = String(speedLevel);
+    speedButton.setAttribute('aria-label', `${t('triton_speed_title')}: ${t(`triton_speed_${speedLevel}`)}`);
+    api.setBetLocked(spinning || freeLeft > 0 || auto);
   }
 
   function clearOutcomeMarks() {
@@ -451,8 +477,9 @@ function mount(container, api) {
       if (spinSymbols.join('|') === lastSpinKey) spinSymbols.push(spinSymbols.shift());
       lastSpinKey = spinSymbols.join('|');
       const startOffsets = Array.from({ length: def.reels }, () => Math.floor(Math.random() * spinSymbols.length));
-      const first = api.reduced ? (fast ? 110 : 180) : (fast ? 340 : 700);
-      const perReel = api.reduced ? (fast ? 35 : 65) : (fast ? 90 : 170);
+      // скорость 2–3 сокращает вращение; в режиме без анимаций длительности и так минимальные
+      const first = api.reduced ? (fast ? 110 : 180) : Math.round((fast ? 340 : 700) * sf());
+      const perReel = api.reduced ? (fast ? 35 : 65) : Math.round((fast ? 90 : 170) * sf());
       const reels = Array.from({ length: def.reels }, async (_, reel) => {
         const duration = first + reel * perReel;
         if (!api.reduced) {
@@ -494,7 +521,7 @@ function mount(container, api) {
       heroAlert.innerHTML = `<strong>${t('triton_hero_activated', { hero: t('triton_hero_siren') })}</strong><span>${t('triton_siren_action', { n: sirenSteps.length })}</span>`;
       heroAlert.hidden = false;
       api.sound.tritonHero('siren');
-      await pause(api.reduced ? 120 : 750);
+      await pause(api.reduced ? 120 : Math.round(750 * sf()));
       const kept = new Set((outcome.hero.action.held || []).map(([x, y]) => `${x},${y}`));
       for (let index = 0; index < sirenSteps.length; index++) {
         if (disposed) return;
@@ -514,7 +541,7 @@ function mount(container, api) {
         });
         markLines(step.lineWins);
         if (step.lineTotal > 0) api.sound.win();
-        await pause(api.reduced ? 120 : 700);
+        await pause(api.reduced ? 120 : Math.round(700 * sf()));
       }
       heroAlert.hidden = true;
     }
@@ -544,8 +571,63 @@ function mount(container, api) {
       chargingHeroes = new Set();
       renderHeroes();
     }, 900);
-    if (state.freeSpins?.left > 0) schedule(() => { void runSpin(); }, api.reduced ? 180 : 850);
+    if (state.freeSpins?.left > 0) schedule(() => { void runSpin(); }, api.reduced ? 180 : Math.round(850 * sf()));
+    else if (autoLeft > 0) schedule(launchAuto, api.reduced ? 120 : AUTO_GAP[speedLevel]);
     else await api.afterIdle();
+  }
+
+  // ---------- автоспин и скорость: одна кнопка «АВТО» ----------
+  function startAuto(n) {
+    autoLeft = Math.max(0, Math.round(n));
+    render();
+    if (autoLeft > 0 && !spinning) launchAuto();
+  }
+  function stopAuto() {
+    if (!autoLeft) return;
+    autoLeft = 0;
+    render();
+  }
+  function launchAuto() {
+    if (disposed || autoLeft <= 0 || spinning) return;
+    if (api.getBalance() < api.getBet()) { stopAuto(); api.needCoins(); return; }
+    autoLeft -= 1;
+    render();
+    void runSpin();
+  }
+  function onSpinPress() {
+    if (autoLeft > 0) { stopAuto(); return; }
+    void runSpin();
+  }
+  function showAutoPicker() {
+    if (spinning || autoLeft > 0) return;
+    const speeds = [1, 2, 3].map((n) => `<button class="chip-btn${n === speedLevel ? ' active' : ''}" data-speed="${n}" data-testid="triton-speed-${n}">${t(`triton_speed_${n}`)}</button>`).join('');
+    const chips = AUTOSPIN.presets.map((n) => `<button class="chip-btn" data-n="${n}" data-testid="triton-auto-${n}">${n}</button>`).join('');
+    const body = api.openModal(`<h2>${t('auto_title')}</h2>
+      <h3>${t('triton_speed_title')}</h3>
+      <div class="chip-row triton-speed-row">${speeds}</div>
+      <p class="triton-speed-hint">${t('triton_speed_hint')}</p>
+      <h3>${t('triton_auto_count')}</h3>
+      <p style="margin-top:0">${t('auto_desc')}</p>
+      <div class="chip-row">${chips}</div>
+      <p style="margin-bottom:6px">${t('auto_custom', { min: AUTOSPIN.min, max: AUTOSPIN.max })}</p>
+      <div class="auto-custom"><input id="tritonAutoNum" type="number" inputmode="numeric" min="${AUTOSPIN.min}" max="${AUTOSPIN.max}" value="20" data-testid="triton-auto-num" /></div>
+      <button class="btn" id="tritonAutoStart" data-testid="triton-auto-start">${t('auto_start')}</button>`, { kind: 'triton' });
+    body.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => {
+      speedLevel = Number(b.dataset.speed);
+      api.sound.click();
+      body.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('active', x === b));
+      render();
+    }));
+    const start = (n) => {
+      const v = Math.max(AUTOSPIN.min, Math.min(AUTOSPIN.max, Math.round(n || 0)));
+      if (!v) return;
+      api.sound.click();
+      api.closeModal();
+      startAuto(v);
+    };
+    body.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => start(Number(b.dataset.n))));
+    body.querySelector('#tritonAutoStart').addEventListener('click', () => start(Number(body.querySelector('#tritonAutoNum').value)));
+    body.querySelector('#tritonAutoNum').addEventListener('keydown', (e) => { if (e.key === 'Enter') start(Number(e.target.value)); });
   }
 
   async function runSpin() {
@@ -553,7 +635,7 @@ function mount(container, api) {
     const before = state;
     const free = Boolean(before.freeSpins);
     const bet = api.getBet();
-    if (!free && api.getBalance() < bet) { api.needCoins(); return; }
+    if (!free && api.getBalance() < bet) { stopAuto(); api.needCoins(); return; }
 
     let outcome;
     try {
@@ -562,6 +644,7 @@ function mount(container, api) {
       // Игроку — текст из локализации; техническая причина остаётся в консоли.
       console.error('Triton spin failed', error);
       api.toast(t('triton_spin_error'));
+      stopAuto();
       return;
     }
     const beforeLeft = before.freeSpins?.left || 0;
@@ -577,7 +660,7 @@ function mount(container, api) {
       auraBefore: structuredClone(before.aura),
       roundReport: { gameId: ID, bet: outcome.chargedBet, win: outcome.totalWin, freeSpinsTriggered, wild5, hero: outcome.hero?.id || null } };
     const settled = api.settleSlotSpin(ID, outcome.chargedBet, 0, pendingState);
-    if (!settled) { api.needCoins(); return; }
+    if (!settled) { stopAuto(); api.needCoins(); return; }
     state = settled.slotState;
     grid = outcome.baseGrid;
     renderBoard(grid);
@@ -609,9 +692,15 @@ function mount(container, api) {
   }
 
   function onKeyDown(event) {
-    if (event.code === 'Space' && !api.isModalOpen()) { event.preventDefault(); void runSpin(); }
+    if (event.code === 'Space' && !api.isModalOpen()) { event.preventDefault(); onSpinPress(); }
   }
-  spinButton.addEventListener('click', () => { api.sound.click(); void runSpin(); });
+  spinButton.addEventListener('click', () => { api.sound.click(); onSpinPress(); });
+  autoButton.addEventListener('click', () => { api.sound.click(); showAutoPicker(); });
+  speedButton.addEventListener('click', () => {
+    speedLevel = speedLevel >= 3 ? 1 : speedLevel + 1;
+    api.sound.click();
+    render();
+  });
   q('.triton-heroes').addEventListener('click', (event) => {
     const trigger = event.target.closest('[data-hero-info]');
     if (trigger) openHeroInfo(trigger.dataset.heroInfo);
@@ -637,6 +726,7 @@ function mount(container, api) {
 
   cleanup = () => {
     disposed = true;
+    autoLeft = 0;
     disposeDelays();
     document.removeEventListener('keydown', onKeyDown);
     stopSeaLife();

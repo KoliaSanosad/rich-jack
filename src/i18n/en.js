@@ -179,8 +179,8 @@ export const en = {
   sound_on: 'Turn sound on',
   sound_off: 'Turn sound off',
   settings_reset: 'Start over',
-  settings_topup: 'Top up balance (+1000)', // TEMP: website test only
-  settings_topup_toast: '+1000 coins', // TEMP
+  settings_topup: 'Top up balance (+{n})', // TEMP: website test only
+  settings_topup_toast: '+{n} coins', // TEMP
   settings_reset_confirm: 'Reset balance and all progress?',
   settings_rules: 'Coins are virtual: they cannot be withdrawn, exchanged for money or prizes, or transferred.',
 
@@ -200,6 +200,12 @@ export const en = {
   triton_board_label: '5 by 3 game board',
   triton_reel_label: 'Reel {n}',
   triton_rules_button: 'Rules',
+  triton_speed_title: 'Spin speed',
+  triton_speed_1: 'Normal',
+  triton_speed_2: 'Fast',
+  triton_speed_3: 'Turbo',
+  triton_speed_hint: 'The speed also applies to regular spins.',
+  triton_auto_count: 'Auto spins',
   triton_rules_title: 'Triton’s Depths — rules',
   triton_rules_intro: 'The total bet is split evenly across 10 lines. Only the longest match from left to right pays on each line; line wins are added together.',
   triton_rule_lines: 'The wave substitutes for regular symbols except the shell and appears only on reels 2–4.',

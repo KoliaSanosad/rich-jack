@@ -7,7 +7,7 @@ import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, achievementReward } from './achieveme
 import { openModal, closeModal, toast, coinInline } from './ui.js';
 import { sfx, toggle as toggleSound } from './sound.js';
 import { IS_APP } from './platform.js';
-import { MIN_BET } from './config.js';
+import { MIN_BET, TEMP_TOPUP } from './config.js';
 import { fmt, fmtDuration } from './util.js';
 import { t, setLang, getLang, LANGS } from '../i18n/index.js';
 
@@ -129,7 +129,7 @@ export function showSettings(onLang) {
   const langs = LANGS.map((l) => `<button class="chip-btn ${getLang() === l ? 'active' : ''}" data-lang="${l}">${l.toUpperCase()}</button>`).join('');
   // ===== TEMP: бесплатное пополнение баланса для теста на сайте. УДАЛИТЬ перед публикацией в Google Play. =====
   const tempTopup = !IS_APP
-    ? `<button class="btn alt" id="setTopup" data-testid="topup-btn" style="margin-top:12px">${t('settings_topup')} ${coinInline}</button>`
+    ? `<button class="btn alt" id="setTopup" data-testid="topup-btn" style="margin-top:12px">${t('settings_topup', { n: fmt(TEMP_TOPUP) })} ${coinInline}</button>`
     : '';
   // ===== /TEMP =====
   const body = openModal(`<h2>${t('settings_title')}</h2>
@@ -140,9 +140,9 @@ export function showSettings(onLang) {
     <p style="font-size:12px;color:var(--muted)">${t('settings_rules')}</p>`, modalOptions());
   // ===== TEMP: обработчик пополнения. УДАЛИТЬ вместе с кнопкой выше. =====
   body.querySelector('#setTopup')?.addEventListener('click', () => {
-    storage.addCoins(1000); // прибавка через общий storage, без лимита
+    storage.addCoins(TEMP_TOPUP); // прибавка через общий storage, без лимита
     sfx.coin();
-    toast(t('settings_topup_toast'));
+    toast(t('settings_topup_toast', { n: fmt(TEMP_TOPUP) }));
   });
   // ===== /TEMP =====
   body.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {

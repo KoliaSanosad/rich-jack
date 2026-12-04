@@ -301,6 +301,26 @@
   font-size: 9px; line-height: 1.1; text-transform: uppercase; letter-spacing: .35px;
 }
 .triton-small-action:active { transform: translateY(1px); }
+/* «АВТО»: одна карточка из двух частей — сверху автопрокрутка, снизу переключатель скорости */
+.triton-auto-box { display: flex; flex-direction: column; align-items: stretch; padding: 0; height: clamp(66px, 19vw, 78px); overflow: hidden; }
+.triton-auto-box > button { min-width: 0; min-height: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; }
+.triton-auto { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px 2px; }
+.triton-auto-ico { font-size: 16px; line-height: 1; color: #9df6e8; }
+.triton-auto-label { font: 400 11px/1 'Russo One', sans-serif; letter-spacing: .5px; }
+.triton-speed-toggle { flex: none; height: 22px; padding: 0 2px; border-top: 1px solid #27899b88 !important; background: #04182388 !important;
+  font: 700 8.5px/1 'Rubik', sans-serif !important; color: #ffd37a !important; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.triton-speed-toggle[data-speed="2"] { color: #ffe9a8 !important; }
+.triton-speed-toggle[data-speed="3"] { color: #ff9f6a !important; text-shadow: 0 0 6px #ff9f6a88; }
+.triton-auto-box.is-active { border-color: #ffd37a; box-shadow: 0 0 14px #ffd37a66, inset 0 1px 0 #ffffff1b; }
+.triton-auto:disabled { opacity: .5; }
+.triton-info-stack { display: flex; flex-direction: column; gap: 6px; }
+.triton-info-stack .triton-small-action { height: clamp(30px, 9vw, 36px); border-radius: 12px; }
+.triton-spin.is-auto { color: #3b2107; background: radial-gradient(circle at 35% 25%, #ffe9c2, #ffb35c 54%, #b3541e); border-color: #ffe0b0; box-shadow: 0 0 0 3px #6d2f1a, 0 0 23px #ffb35caa, 0 7px 15px #000b, inset 0 -6px 10px #73300c88; }
+.modal[data-kind="triton"] .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.modal[data-kind="triton"] .chip-btn { min-height: 40px; padding: 8px 10px; font-size: 15px; border-radius: 12px; border: 1px solid #27899b; background: #082735; color: #baf6ee; font-weight: 700; }
+.modal[data-kind="triton"] .chip-btn.active { border-color: #ffd37a; background: #0f4a58; color: #fff4cf; box-shadow: 0 0 12px #54f4e755; }
+.modal[data-kind="triton"] .triton-speed-hint { font-size: 12px; margin: 6px 0 0; }
+.modal[data-kind="triton"] .auto-custom input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid #27899b; background: #041823; color: #e5fbff; padding: 8px 12px; font: inherit; }
 .triton-spin {
   position: relative; flex: none; width: clamp(74px, 21vw, 88px); height: clamp(74px, 21vw, 88px); min-width: 0; min-height: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 3px solid #baffef;
@@ -431,7 +451,8 @@
   .triton-hero { height: 48px; }
   .triton-result { min-height: 33px; }
   .triton-spin { width: 72px; height: 72px; }
-  .triton-small-action { height: 50px; }
+  .triton-auto-box { height: 64px; }
+  .triton-info-stack .triton-small-action { height: 30px; }
   .triton-actions { padding-bottom: 3px; }
 }
 @media (max-width: 350px) {

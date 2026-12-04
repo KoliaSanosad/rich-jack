@@ -77,6 +77,9 @@ export const ACHIEVEMENT_REWARDS = {
 // Множитель ставки для наград «крупный выигрыш» (общей и в каждом слоте).
 export const ACHIEVEMENT_BIG_WIN_X = 20;
 
+// TEMP: сумма кнопки пополнения в настройках (только сайт, для теста). Удалить вместе с кнопкой.
+export const TEMP_TOPUP = 100000;
+
 // Автопрокрутка: число прокрутов (2–100).
 export const AUTOSPIN = { presets: [10, 25, 50, 100], min: 2, max: 100 };
 

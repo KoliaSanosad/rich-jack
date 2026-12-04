@@ -53,7 +53,12 @@ function persist() {
 }
 
 /** Загрузка сохранения. store — объект с getItem/setItem (по умолчанию localStorage). */
-export function load(store = globalThis.localStorage) {
+export function load(store) {
+  // Браузер может запретить localStorage (встроенные окна, строгая приватность):
+  // тогда само обращение к нему выбрасывает ошибку. Играем без сохранения.
+  if (store === undefined) {
+    try { store = globalThis.localStorage; } catch { store = null; }
+  }
   backend = store || null;
   state = defaults();
   try {

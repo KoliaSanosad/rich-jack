@@ -176,16 +176,18 @@ function setLegal() {
 // Код сам никогда не вызывает history.back() в ответ на действия игрока: этот вызов
 // асинхронный и при быстрых нажатиях срабатывал бы уже на другом экране.
 const awayFromLobby = () => !!currentGame || isClosableModalOpen();
+// История браузера может быть недоступна (встроенные окна): тогда кнопка «Назад» просто не работает.
+const safeHistory = (fn) => { try { fn(); } catch { /* без истории */ } };
 function ensureBackGuard() {
-  if (history.state?.rj !== 'guard') history.pushState({ rj: 'guard' }, '');
+  safeHistory(() => { if (history.state?.rj !== 'guard') history.pushState({ rj: 'guard' }, ''); });
 }
 onModalOpen(ensureBackGuard);
-if (history.state?.rj !== 'root') history.replaceState({ rj: 'root' }, '');
+safeHistory(() => { if (history.state?.rj !== 'root') history.replaceState({ rj: 'root' }, ''); });
 window.addEventListener('popstate', (e) => {
   if (e.state?.rj === 'guard') return; // «Вперёд» на заглушку — ничего не делаем
   if (isClosableModalOpen()) closeModal();
   else if (currentGame) showLobby();
-  else { history.back(); return; } // уже в лобби: уходим с сайта, как обычно
+  else { safeHistory(() => history.back()); return; } // уже в лобби: уходим с сайта, как обычно
   if (awayFromLobby()) ensureBackGuard();
 });
 

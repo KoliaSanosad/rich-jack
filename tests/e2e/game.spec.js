@@ -450,3 +450,49 @@ test('кнопка «Назад» в браузере: закрывает окн
   await page.goBack().catch(() => {});
   await expect.poll(() => page.url(), { timeout: 5000 }).not.toBe(url);
 });
+
+test('Triton: кнопка «АВТО» — скорость и автопрокрутка, СТОП останавливает', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?coins=100000');
+  await page.getByTestId('age-ok').click();
+  await page.getByTestId('modal-close').click().catch(() => {});
+  await page.getByTestId('game-triton').click();
+  const spinsOf = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k))?.stats?.gameSpins?.triton || 0, 'rich_jack_save_v1');
+  const before = await spinsOf();
+
+  // скорость переключается отдельно от автопрокрутки: по кругу 1 → 2 → 3 → 1
+  const speedBtn = page.getByTestId('triton-speed-toggle');
+  await expect(speedBtn).toHaveAttribute('data-speed', '1');
+  await speedBtn.click();
+  await expect(speedBtn).toHaveAttribute('data-speed', '2');
+  await speedBtn.click();
+  await expect(speedBtn).toHaveAttribute('data-speed', '3');
+  await expect(page.locator('#modal')).toBeHidden(); // окно автопрокрутки не открывалось
+  // в окне «АВТО» выбранная скорость отмечена, её можно сменить и там
+  await page.getByTestId('triton-auto').click();
+  await expect(page.locator('#modal')).toHaveAttribute('data-kind', 'triton');
+  await expect(page.getByTestId('triton-speed-3')).toHaveClass(/active/);
+  await page.getByTestId('modal-close').click();
+
+  // автопрокрутка на 10: кнопка «ПУСК» становится «СТОП», ставка заблокирована, 10 платных вращений
+  await page.getByTestId('triton-auto').click();
+  await page.getByTestId('triton-auto-10').click();
+  await expect(page.getByTestId('triton-spin')).toContainText('СТОП');
+  await expect.poll(spinsOf, { timeout: 60_000 }).toBeGreaterThanOrEqual(before + 10);
+  await expect(page.getByTestId('triton-spin')).not.toContainText('СТОП', { timeout: 20_000 });
+  await expect(page.getByTestId('triton-spin')).toBeEnabled({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  expect(await spinsOf()).toBe(before + 10);
+
+  // СТОП посреди автопрокрутки
+  await page.getByTestId('triton-auto').click();
+  await page.getByTestId('triton-auto-50').click();
+  await expect.poll(spinsOf, { timeout: 20_000 }).toBeGreaterThanOrEqual(before + 12);
+  await page.getByTestId('triton-spin').click();
+  await expect(page.getByTestId('triton-spin')).not.toContainText('СТОП');
+  await page.waitForTimeout(2500);
+  const stopped = await spinsOf();
+  await page.waitForTimeout(2000);
+  expect(await spinsOf()).toBe(stopped);
+  expect(stopped).toBeLessThan(before + 60);
+});

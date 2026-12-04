@@ -180,8 +180,8 @@ export const ru = {
   sound_on: 'Включить звук',
   sound_off: 'Выключить звук',
   settings_reset: 'Начать заново',
-  settings_topup: 'Пополнить баланс (+1000)', // TEMP: только для теста на сайте
-  settings_topup_toast: '+1000 монет', // TEMP
+  settings_topup: 'Пополнить баланс (+{n})', // TEMP: только для теста на сайте
+  settings_topup_toast: '+{n} монет', // TEMP
   settings_reset_confirm: 'Сбросить баланс и весь прогресс?',
   settings_rules: 'Монеты виртуальные: их нельзя вывести, обменять на деньги или призы, или передать.',
 
@@ -201,6 +201,12 @@ export const ru = {
   triton_board_label: 'Игровое поле 5 на 3',
   triton_reel_label: 'Барабан {n}',
   triton_rules_button: 'Правила',
+  triton_speed_title: 'Скорость вращения',
+  triton_speed_1: 'Обычная',
+  triton_speed_2: 'Быстрая',
+  triton_speed_3: 'Турбо',
+  triton_speed_hint: 'Скорость действует и на обычные вращения.',
+  triton_auto_count: 'Автопрокрутка',
   triton_rules_title: 'Правила «Глубин Тритона»',
   triton_rules_intro: 'Общая ставка распределяется поровну по 10 линиям. Выплата считается за самую длинную комбинацию слева направо; выигрыши линий суммируются.',
   triton_rule_lines: 'Волна заменяет обычные символы, кроме раковины; волна появляется только на барабанах 2–4.',
