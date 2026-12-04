@@ -1,4 +1,4 @@
-// Живность фона «Глубин Тритона»: косяки мелких рыб и акула.
+// Живность фона «Глубин Тритона»: косяки мелких рыб, акула и скат-манта.
 // Рисуется на одном canvas внутри #bg. Каждый косяк собирается заново — своё число рыб,
 // форма строя, размер, оттенок, глубина и маршрут; акула идёт по случайным точкам
 // с ограниченной скоростью поворота и разворачивается «в глубину», а не кувырком.
@@ -13,6 +13,8 @@ const FISH_TINTS = [
 ];
 const SHARK_BODY = [10, 36, 48];
 const SHARK_BELLY = [28, 66, 80];
+const MANTA_BACK = [8, 26, 36];
+const MANTA_BELLY = [96, 138, 146];
 const SHAPES = ['blob', 'ribbon', 'ball', 'wedge', 'twin', 'cloud'];
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -59,6 +61,8 @@ export function startSeaLife(bg, { reduced = false } = {}) {
   let shark = null;
   let nextSchoolIn = 0;
   let nextSharkIn = rand(4, 9);
+  let manta = null;
+  let nextMantaIn = rand(9, 18);
   let time = 0;
 
   // ---------- косяк ----------
@@ -317,10 +321,12 @@ export function startSeaLife(bg, { reduced = false } = {}) {
     const dz = target.z - sh.p.z;
     const wantYaw = Math.atan2(dz, dx);
     const wantPitch = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.32, 0.32);
-    const yawStep = clamp(angleDiff(sh.yaw, wantYaw), -sh.turn * dt, sh.turn * dt);
+    // радиус поворота не меньше трёх четвертей длины тела — иначе тело складывается пополам
+    const turnRate = Math.min(sh.turn, (sh.base * 1.2) / (sh.len * 0.75));
+    const yawStep = clamp(angleDiff(sh.yaw, wantYaw), -turnRate * dt, turnRate * dt);
     sh.yaw += yawStep;
     // насколько сейчас акула поворачивает: 0 — прямо, 1 — на пределе
-    const turning = dt > 0 ? Math.abs(yawStep) / (sh.turn * dt) : 0;
+    const turning = dt > 0 ? Math.abs(yawStep) / (turnRate * dt) : 0;
     sh.pitch += clamp(wantPitch - sh.pitch, -0.35 * dt, 0.35 * dt);
     // скорость плавает: рывок хвостом и долгое скольжение
     const glide = 0.5 + 0.5 * Math.sin(time * 0.31 + sh.glidePhase) * Math.sin(time * 0.13 + sh.glidePhase * 2);
@@ -346,7 +352,7 @@ export function startSeaLife(bg, { reduced = false } = {}) {
       if (total >= sh.len * 1.4 && i > 1) { sh.trail.splice(0, i - 1); break; }
     }
     sh.wpTime += dt;
-    const reach = Math.max(90, speed / sh.turn * 1.3);
+    const reach = Math.max(90, speed / turnRate * 1.3);
     if (!target.exit && (Math.hypot(dx, dy, dz) < reach || sh.wpTime > 14)) {
       sh.wp++;
       sh.wpTime = 0;
@@ -463,21 +469,35 @@ export function startSeaLife(bg, { reduced = false } = {}) {
     poly([add(at(0.76), UP, -radius(0.76, R) * 0.8), add(at(0.82), UP, -radius(0.82, R) * 0.8),
       add(add(at(0.83), UP, -(radius(0.82, R) + L * 0.035)), dirAt(0.82), -L * 0.02)], body);
 
-    // тело: сплошной контур вдоль хребта, нос заострён, к хвосту сужается
-    const top = [];
-    const bot = [];
-    let nx = 0;
-    let ny = -1;
+    // тело: сплошной контур вдоль хребта, нос заострён, к хвосту сужается.
+    // Нормали к хребту на экране ведутся непрерывно от носа к хвосту: соседние никогда
+    // не смотрят в разные стороны, поэтому контур не перекручивается, когда акула идёт
+    // вниз, вверх или разворачивается в глубину (раньше «спина сверху» выбиралась
+    // для каждой точки отдельно и на вертикали тело рвалось на куски).
+    const norms = [];
+    let prevN = null;
     for (let i = 0; i < N; i++) {
       const a = P[Math.max(0, i - 1)];
       const b = P[Math.min(N - 1, i + 1)];
       const tx = a.x - b.x;
       const ty = a.y - b.y;
       const tl = Math.hypot(tx, ty);
-      if (tl > 0.4) {
-        nx = -ty / tl; ny = tx / tl;
-        if (ny > 0) { nx = -nx; ny = -ny; } // нормаль всегда смотрит вверх — спина сверху
-      }
+      let n = tl > 0.4 ? { x: -ty / tl, y: tx / tl } : (prevN ? { ...prevN } : { x: 0, y: -1 });
+      if (prevN && n.x * prevN.x + n.y * prevN.y < 0) { n.x = -n.x; n.y = -n.y; }
+      norms.push(n);
+      prevN = n;
+    }
+    // какая сторона — спина: по большинству точек, с запасом, чтобы не мигало на вертикали
+    let upness = 0;
+    for (const n of norms) upness -= n.y;
+    upness /= N;
+    if (!sh.side) sh.side = upness >= 0 ? 1 : -1;
+    else if (sh.side * upness < -0.3) sh.side = -sh.side;
+    const top = [];
+    const bot = [];
+    for (let i = 0; i < N; i++) {
+      const nx = norms[i].x * sh.side;
+      const ny = norms[i].y * sh.side;
       const r = radius(i / (N - 1), R) * P[i].k * (i === 0 ? 0.15 : 1);
       top.push({ x: P[i].x + nx * r, y: P[i].y + ny * r });
       bot.push({ x: P[i].x - nx * r * 0.92, y: P[i].y - ny * r * 0.92 });
@@ -492,14 +512,22 @@ export function startSeaLife(bg, { reduced = false } = {}) {
     ctx.fillStyle = body;
     outline();
     ctx.fill();
-    // при развороте в глубину контур схлопывается — подстраховываем тело кругами
-    const screenLen = Math.hypot(P[0].x - P[N - 1].x, P[0].y - P[N - 1].y);
-    if (screenLen < L * k0 * 0.45) {
-      for (let i = 1; i < N - 2; i++) {
-        ctx.beginPath();
-        ctx.arc(P[i].x, P[i].y, radius(i / (N - 1), R) * P[i].k * 0.9, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    // на крутом изгибе внутренняя сторона контура может схлестнуться — тело дополнительно
+    // заливается кругами вдоль хребта, так что разрывов не бывает ни при каком ракурсе
+    for (let i = 1; i < N - 1; i++) {
+      ctx.beginPath();
+      ctx.arc(P[i].x, P[i].y, radius(i / (N - 1), R) * P[i].k * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // перемычки между кругами — на случай, когда соседние точки хребта далеко друг от друга
+    ctx.strokeStyle = body;
+    ctx.lineCap = 'round';
+    for (let i = 1; i < N - 2; i++) {
+      ctx.lineWidth = radius(i / (N - 1), R) * P[i].k * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(P[i].x, P[i].y);
+      ctx.lineTo(P[i + 1].x, P[i + 1].y);
+      ctx.stroke();
     }
     // светлое брюхо: нижняя треть тела от жабр до брюшных плавников, мягко
     ctx.save();
@@ -561,14 +589,158 @@ export function startSeaLife(bg, { reduced = false } = {}) {
     return P.every((q) => q.x < -60 || q.x > W + 60);
   }
 
+  // ---------- скат-манта ----------
+  // Плывёт медленно и плавно, широкими взмахами крыльев. Видна чуть снизу: размах крыльев
+  // сжат по вертикали, светлое брюхо с тёмной каймой. Маршрут — пологая волна поперёк экрана.
+  function spawnManta() {
+    const z = rand(90, 380);
+    const k = FOCAL / (FOCAL + z);
+    const span = rand(170, 250) * (W < 500 ? 0.85 : 1.1);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const sy = rand(0.14, 0.5) * H;
+    const start = unproject(dir > 0 ? -span * k - 60 : W + span * k + 60, sy, z);
+    manta = {
+      p: start, dir, span, z,
+      speed: rand(26, 38),
+      phase: Math.random() * Math.PI * 2,
+      flapRate: rand(1.7, 2.3),
+      wave: { a: rand(0.12, 0.3), f: rand(0.12, 0.22), o: Math.random() * 10 },
+      dz: rand(-12, 12),
+      heading: 0,
+    };
+  }
+
+  function updateManta(m, dt) {
+    // скорость пульсирует вместе со взмахом: толчок крыльями вниз, затем скольжение
+    const push = 0.75 + 0.35 * Math.max(0, Math.sin(m.phase));
+    const vy = Math.sin(time * m.wave.f * Math.PI * 2 + m.wave.o) * m.wave.a;
+    const vx = m.dir;
+    const l = Math.hypot(vx, vy);
+    m.p.x += (vx / l) * m.speed * push * dt;
+    m.p.y += (vy / l) * m.speed * push * dt;
+    m.p.z = clamp(m.p.z + m.dz * dt, 40, 440);
+    m.phase += dt * m.flapRate;
+    // нос плавно доворачивает по ходу движения
+    const want = Math.atan2(vy, vx);
+    m.heading += angleDiff(m.heading, want) * Math.min(1, dt * 1.5);
+  }
+
+  function drawManta(m) {
+    const c = project(m.p);
+    const k = c.k;
+    const Hs = (m.span / 2) * k;                    // полуразмах на экране
+    const haze = clamp((1 - k) * 1.6, 0, 0.7);
+    const fx = Math.cos(m.heading);
+    const fy = Math.sin(m.heading);
+    // «вниз» относительно хода: размах крыльев виден сжатым, взмах — вертикальный
+    let vx = -fy;
+    let vy = fx;
+    if (vy < 0) { vx = -vx; vy = -vy; }
+    const TILT = 0.82;
+    const flap = Math.sin(m.phase);
+    const pt = (x, y) => {
+      const lift = flap * Hs * 0.26 * Math.pow(Math.abs(y), 1.5); // кончики крыльев ходят сильнее
+      return {
+        x: c.x + fx * x * Hs + vx * y * Hs * TILT,
+        y: c.y + fy * x * Hs + vy * y * Hs * TILT - lift,
+      };
+    };
+    // контур одним обходом: голова → дальнее крыло → хвост → ближнее крыло → голова
+    const lead = (u) => ({ x: 0.3 - 0.1 * u - 0.36 * u * u, y: 0.16 + 0.84 * u });       // передняя кромка
+    const trail = (u) => ({ x: -0.16 - 0.26 * u + 0.2 * Math.sin(u * Math.PI), y: 1 - 0.86 * u }); // задняя, вогнутая
+    const STEPS = 14;
+    const ring = [{ x: 0.3, y: 0 }];
+    for (let i = 1; i <= STEPS; i++) { const q = lead(i / STEPS); ring.push({ x: q.x, y: q.y }); }
+    for (let i = 1; i <= STEPS; i++) { const q = trail(i / STEPS); ring.push({ x: q.x, y: q.y }); }
+    ring.push({ x: -0.48, y: 0 });
+    for (let i = STEPS; i >= 1; i--) { const q = trail(i / STEPS); ring.push({ x: q.x, y: -q.y }); }
+    for (let i = STEPS; i >= 1; i--) { const q = lead(i / STEPS); ring.push({ x: q.x, y: -q.y }); }
+    const shape = () => {
+      ctx.beginPath();
+      ring.forEach((r, i) => { const q = pt(r.x, r.y); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+      ctx.closePath();
+    };
+    const back = mix(MANTA_BACK, WATER, haze);
+    const belly = mix(MANTA_BELLY, WATER, Math.min(0.85, haze + 0.25));
+
+    // хвост — тонкая плеть, слегка изгибается
+    ctx.strokeStyle = back;
+    ctx.lineWidth = Math.max(0.6, 1.6 * k);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    const t0 = pt(-0.46, 0);
+    ctx.moveTo(t0.x, t0.y);
+    for (let i = 1; i <= 8; i++) {
+      const u = i / 8;
+      const q = pt(-0.46 - u * 0.62, Math.sin(m.phase - u * 2.5) * 0.06 * u);
+      ctx.lineTo(q.x, q.y);
+    }
+    ctx.stroke();
+
+    // крылья и тело
+    ctx.fillStyle = back;
+    shape();
+    ctx.fill();
+    // светлое брюхо внутри тёмной каймы
+    ctx.save();
+    shape();
+    ctx.clip();
+    ctx.fillStyle = belly;
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const q = pt(0.0 + Math.cos(a) * 0.17, Math.sin(a) * 0.5);
+      i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // головные лопасти — два загнутых «рожка» впереди
+    ctx.fillStyle = back;
+    for (const side of [1, -1]) {
+      const a = pt(0.28, side * 0.1);
+      const b = pt(0.44, side * 0.07);
+      const d = pt(0.36, side * 0.17);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo(b.x, b.y, d.x, d.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // жаберные щели на брюхе
+    ctx.strokeStyle = mix(MANTA_BACK, WATER, haze + 0.15);
+    ctx.lineWidth = Math.max(0.4, 0.7 * k);
+    for (const side of [1, -1]) {
+      for (let g = 0; g < 4; g++) {
+        const a = pt(0.12 - g * 0.035, side * 0.1);
+        const b = pt(0.12 - g * 0.035, side * 0.2);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+    }
+    m.screen = { x: c.x, y: c.y, r: Hs * 0.6 };
+  }
+
+  function mantaGone(m) {
+    const c = project(m.p);
+    const r = (m.span / 2) * c.k * 2.2;
+    return m.dir > 0 ? c.x - r > W : c.x + r < 0;
+  }
+
   // ---------- цикл ----------
   function draw() {
     ctx.clearRect(0, 0, W, H);
     const items = schools.map((s) => ({ z: s.z, s }));
     if (shark) items.push({ z: shark.p.z, shark });
+    if (manta) items.push({ z: manta.p.z, manta });
     items.sort((a, b) => b.z - a.z);
     for (const it of items) {
       if (it.shark) drawShark(it.shark);
+      else if (it.manta) drawManta(it.manta);
       else for (const f of it.s.fish) drawFish(f, it.s);
     }
   }
@@ -596,6 +768,12 @@ export function startSeaLife(bg, { reduced = false } = {}) {
       if (sharkGone(shark)) { shark = null; nextSharkIn = rand(10, 24); }
     } else if ((nextSharkIn -= dt) <= 0) {
       spawnShark();
+    }
+    if (manta) {
+      updateManta(manta, dt);
+      if (mantaGone(manta)) { manta = null; nextMantaIn = rand(22, 45); }
+    } else if ((nextMantaIn -= dt) <= 0) {
+      spawnManta();
     }
     draw();
   }
